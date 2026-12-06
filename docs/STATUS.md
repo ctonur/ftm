@@ -33,13 +33,13 @@ Güncel liste: [tickets/BOARD.md](tickets/BOARD.md). Öncelik sırası:
 2. **TG-0027 (ai-ml):** İlk AI dilimi. Lokalde çek → yükle → "olası olay %X" (CPU, VLM yok)
 3. **TG-0023 / TG-0024 (backend-core):** Yeni durumlar + kullanıcı onayı endpoint'i
 4. **TG-0025 (mobile), TG-0026 (backend-platform):** Galeriyi kapatma, API üzerinden yüklemeyi kapatma
-5. **TG-0003 (insan):** Repo public mi private mi? (Önerilen: private + RF-DETR)
+5. **Faz 6 (GPS, tarih ve zaman):** TG-0028 → TG-0029/0030/0031 → TG-0032. Plan: `docs/phases/phase-6-gps-time.md`
 
 ## Açık kararlar (insan bekleniyor)
 
 | Konu | Ticket | Etkisi |
 |---|---|---|
-| Repo public / private | TG-0003 | SonarQube seçimi, YOLO (AGPL) mı RF-DETR mi |
+| ~~Repo public / private~~ | TG-0003 | **Karar: private** (2026-12-06). RF-DETR, SonarQube Community Build |
 | Prod hosting (DO / yurt içi) | - | KVKK yurt dışı aktarım |
 | e-Devlet entegrasyonu | - | Kurum başvurusu gerekli, MVP sonrası |
 

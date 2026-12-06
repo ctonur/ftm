@@ -53,7 +53,7 @@ Olay tanımları, kurallar, sınıflar ve VLM çıktı şeması: [EVENT-TAXONOMY
 
 | Arayüz | MVP implementasyonu | Alternatif |
 |---|---|---|
-| `Detector` | `YoloDetector` (ONNX Runtime) | `RfDetrDetector` |
+| `Detector` | `RfDetrDetector` (ONNX Runtime, Apache-2.0) | `YoloDetector` (sadece ticari lisans alınırsa; repo private, AGPL kullanılmaz) |
 | `Tracker` | `ByteTrackTracker` (`supervision`) | BoT-SORT |
 | `ZoneProvider` | `SegmentationZones` / `PolygonZones` | SAM 2 |
 | `VlmJudge` | `VllmJudge` (iç vLLM) | `ExternalApiJudge` (**varsayılan kapalı**, ayar + KVKK onayı gerekir) |
@@ -69,7 +69,7 @@ Olay tanımları, kurallar, sınıflar ve VLM çıktı şeması: [EVENT-TAXONOMY
 | Runtime | Python 3.12, uv |
 | API | FastAPI, Pydantic v2 |
 | Inference | **ONNX Runtime** (CPU / CUDA), OpenCV, NumPy |
-| Modeller | Ultralytics YOLO (AGPL, proje açık kaynak), `supervision` (ByteTrack), PaddleOCR, faster-whisper, SigLIP 2 (`transformers` veya ONNX export) |
+| Modeller | RF-DETR / RF-DETR-Seg (Apache-2.0; Ultralytics AGPL olduğu için kullanılmaz), `supervision` (ByteTrack), PaddleOCR, faster-whisper, SigLIP 2 (`transformers` veya ONNX export) |
 | VLM | Qwen-VL ailesi, ayrı `vllm` container'ında servis edilir (profil: `gpu`). OpenAI uyumlu API, guided JSON çıktı |
 | Kuyruk | `aio-pika`, prefetch=1 (GPU başına 1 analiz) |
 | Model yükleme | Açılışta ve `model.promoted` event'inde MLflow / S3'ten indirilir, SHA-256 doğrulanır |

@@ -50,7 +50,7 @@ dataset-service tetikleme önerisi üretir. **Eğitimi insan başlatır** (GPU m
 
 | Adım | Araç | Not |
 |---|---|---|
-| YOLO-Seg (çizgi, bölge, araç, tekerlek) | Ultralytics YOLO-Seg (repo public ise) veya RF-DETR-Seg (TG-0003) | Sınıflar taksonomideki listeden |
+| Segmentasyon (çizgi, bölge, araç, tekerlek) | **RF-DETR-Seg** (Apache-2.0). Repo private olduğu için Ultralytics YOLO-Seg (AGPL) kullanılmaz | Sınıflar taksonomideki listeden |
 | VLM QLoRA | TRL veya LlamaFactory / Unsloth. Taban: Qwen-VL ailesi (lisans model kartından) | Başlangıç: 4-bit, `lora_rank=16`, görsel encoder dondurulmuş. Hiperparametreler validation setinde ayarlanır |
 | Donanım | Kiralık GPU (L40S sınıfı), **iş bitince kapatılır.** Veri Volume veya Spaces'ta durur | Eğitim süresi ve maliyeti `hf-mem` + ölçümle tahmin edilir |
 | Takip | MLflow run: kod SHA, DVC veri sürümü, config, seed, imaj digest | |

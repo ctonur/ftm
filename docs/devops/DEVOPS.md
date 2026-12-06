@@ -127,7 +127,7 @@
 | SonarQube Server Developer Edition (self-host) | Var | Ücretli (satır sayısına göre) | Private repo + self-host + PR yorumu isteniyorsa |
 | Community Build + `sonarqube-community-branch-plugin` | Var (resmi değil) | Ücretsiz | **Önerilmez**: SonarSource desteklemez, yükseltme ve veri taşıma riski var |
 
-**Karar (ADR-014):** Repo public olacaksa SonarQube Cloud kullanılır. Private kalacaksa Community Build self-host edilir (`quality` profili, VPN arkasında). Ücretsiz sürümde PR analizi olmadığı için PR'da şu yapılır: Semgrep + coverage eşiği CI'da kontrol edilir, `main` analizi her merge'de çalışır, gate kırmızıysa bir sonraki iş onu düzeltmektir.
+**Karar (2026-12-06): Repo private.** Başlangıçta SonarQube **Community Build** self-host (lokal, `quality` profili), sadece `main` analizi. PR analizi gerekirse Developer Edition veya SonarQube Cloud'un private katmanı değerlendirilir. *(Önceki not:)* Repo public olacaksa SonarQube Cloud kullanılır. Private kalacaksa Community Build self-host edilir (`quality` profili, VPN arkasında). Ücretsiz sürümde PR analizi olmadığı için PR'da şu yapılır: Semgrep + coverage eşiği CI'da kontrol edilir, `main` analizi her merge'de çalışır, gate kırmızıysa bir sonraki iş onu düzeltmektir.
 
 ### 3.2 Self-host kurulumu (Community Build)
 

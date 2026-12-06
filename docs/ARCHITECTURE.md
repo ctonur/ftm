@@ -49,7 +49,7 @@
 | 008 | **S3 uyumlu depolama:** lokal/on-prem **SeaweedFS**, prod'da yönetilen S3 (DO Spaces vb.) | MinIO topluluk sürümü bakım moduna girdi ve arşivlendi |
 | 009 | **Keycloak** (OIDC + PKCE). Roller: `CITIZEN`, `REVIEWER`, `ANNOTATOR`, `ADMIN` | Standart, self-host edilebilir |
 | 010 | **Traefik v3** reverse proxy: routing, TLS, rate limit. **JWT doğrulamasını her servis kendisi yapar** | Ayrı bir API gateway servisi yazılmaz. Defense in depth |
-| 011 | **YOLO** (AGPL, proje açık kaynak olacağı için uygun), `Detector` arayüzü arkasında | RF-DETR'e geçiş tek adaptör değişikliği |
+| 011 | **RF-DETR** (Apache-2.0), `Detector` arayüzü arkasında. **Repo private** (karar: 2026-12-06), bu yüzden AGPL lisanslı Ultralytics YOLO kullanılmaz | Kapalı kaynak üründe AGPL ihlali riski sıfır. Ticari YOLO lisansı alınırsa tek adaptör değişikliğiyle geçilebilir |
 | 012 | **VLM opsiyonel** (feature flag). MVP'de YOLO + kural motoru yeterli | GPU maliyeti ciddi düşer |
 | 013 | **Galeri importu YOK.** Vatandaş kanıtı sadece uygulama içi kamerayla, sunucu nonce'lu çekim oturumunda, donanım anahtarıyla (Secure Enclave / StrongBox) imzalanarak (C2PA) yüklenir. Admin öğretme medyası bu kuralın dışındadır (kanıt değil). *(Önceki karar "galeri + source alanı" idi, güvenlik gereksinimiyle değiştirildi)* | Arkadan yükleme, sahte istemci ve kanıt manipülasyonunu engellemek. Ayrıntılar: [security/CAPTURE-INTEGRITY.md](security/CAPTURE-INTEGRITY.md) |
 | 014 | **SonarQube** kalite kapısı + PR code review zorunlu | Ayrıntılar: [DEVOPS.md](devops/DEVOPS.md) |
