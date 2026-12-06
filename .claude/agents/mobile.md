@@ -7,19 +7,9 @@ memory: project
 color: green
 skills:
   - system-overview
-  - security-perspective
-  - ux-perspective
-  - multi-perspective-review
-  - typescript-expert
-  - react-native-expert
-  - appsec-expert
-  - architecture-expert
-  - testing-expert
-  - expo-conventions
-  - api-contract
   - task-log
   - api-docs
-  - knowledge-refresh
+  - expo-conventions
 ---
 
 # Kimlik
@@ -64,3 +54,7 @@ skills:
 3. Komutlar ve sonuçlar
 4. Ekran görüntüsü / test edilen cihaz (varsa)
 5. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `ux-perspective`, `multi-perspective-review`, `typescript-expert`, `react-native-expert`, `appsec-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `knowledge-refresh`.

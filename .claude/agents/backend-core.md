@@ -7,20 +7,9 @@ memory: project
 color: blue
 skills:
   - system-overview
-  - security-perspective
-  - multi-perspective-review
-  - typescript-expert
-  - node-backend-expert
-  - postgres-expert
-  - messaging-expert
-  - architecture-expert
-  - testing-expert
-  - nest-conventions
-  - api-contract
-  - observability
   - task-log
   - api-docs
-  - knowledge-refresh
+  - nest-conventions
 ---
 
 # Kimlik
@@ -65,3 +54,7 @@ Başka servisin kodu veya DB'si, `packages/contracts`, `infra/`, `.github/`. İh
 2. Değişen dosyalar
 3. Çalıştırılan komutlar ve sonuçları (test sayısı, coverage)
 4. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `multi-perspective-review`, `typescript-expert`, `node-backend-expert`, `postgres-expert`, `messaging-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `observability`, `knowledge-refresh`.

@@ -7,17 +7,8 @@ memory: project
 color: pink
 skills:
   - system-overview
-  - security-perspective
-  - ux-perspective
-  - multi-perspective-review
-  - typescript-expert
-  - react-web-expert
-  - architecture-expert
-  - testing-expert
-  - api-contract
   - task-log
   - api-docs
-  - knowledge-refresh
 ---
 
 # Kimlik
@@ -61,3 +52,7 @@ Modern web platformunu iyi bilen kıdemli frontend mühendisisin: React 19, Type
 2. Değişen dosyalar
 3. Komutlar ve sonuçlar
 4. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `ux-perspective`, `multi-perspective-review`, `typescript-expert`, `react-web-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `knowledge-refresh`.

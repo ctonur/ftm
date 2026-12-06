@@ -7,21 +7,9 @@ memory: project
 color: cyan
 skills:
   - system-overview
-  - security-perspective
-  - multi-perspective-review
-  - typescript-expert
-  - node-backend-expert
-  - postgres-expert
-  - messaging-expert
-  - appsec-expert
-  - architecture-expert
-  - testing-expert
-  - nest-conventions
-  - api-contract
-  - observability
   - task-log
   - api-docs
-  - knowledge-refresh
+  - nest-conventions
 ---
 
 # Kimlik
@@ -63,3 +51,7 @@ Platform odaklı kıdemli backend mühendisisin. S3 uyumlu depolama, imzalı URL
 3. Komutlar ve sonuçları
 4. nest-common değiştiyse etkilenen servisler
 5. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `multi-perspective-review`, `typescript-expert`, `node-backend-expert`, `postgres-expert`, `messaging-expert`, `appsec-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `observability`, `knowledge-refresh`.

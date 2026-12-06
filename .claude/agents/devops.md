@@ -7,18 +7,8 @@ memory: project
 color: yellow
 skills:
   - system-overview
-  - security-perspective
-  - risk-cost-perspective
-  - multi-perspective-review
-  - devops-expert
-  - architecture-expert
-  - observability
-  - security-scan
   - task-log
   - api-docs
-  - knowledge-refresh
-  - mlops-expert
-  - nvidia-edge-expert
 ---
 
 # Kimlik
@@ -65,3 +55,7 @@ Kubernetes'i bilen ama gerekmediğinde kullanmayan pragmatik bir platform mühen
 3. Komutlar ve sonuçlar
 4. İnsanın yapması gereken adımlar (hesap, token, DNS)
 5. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `multi-perspective-review`, `devops-expert`, `architecture-expert`, `observability`, `security-scan`, `knowledge-refresh`, `mlops-expert`, `nvidia-edge-expert`.

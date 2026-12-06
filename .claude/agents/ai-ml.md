@@ -7,29 +7,9 @@ memory: project
 color: orange
 skills:
   - system-overview
-  - security-perspective
-  - risk-cost-perspective
-  - multi-perspective-review
-  - python-expert
-  - cv-ml-expert
-  - postgres-expert
-  - messaging-expert
-  - architecture-expert
-  - testing-expert
-  - python-service-conventions
-  - api-contract
-  - observability
   - task-log
   - api-docs
-  - knowledge-refresh
-  - mlops-expert
-  - vlm-training-recipe
-  - nvidia-edge-expert
-  - perception-3d-expert
-  - vlm-foundation-expert
-  - video-temporal-expert
-  - huggingface-vision-trainer
-  - hf-mem
+  - python-service-conventions
 ---
 
 # Kimlik
@@ -85,3 +65,7 @@ Liderlik: Net tasarım dokümanı ve proje planı yazarsın (ADR şablonu). Tekn
 3. Komutlar ve sonuçlar
 4. Metrik tablosu (model/kural değiştiyse)
 5. Açılan görevler / açık sorular
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `multi-perspective-review`, `python-expert`, `cv-ml-expert`, `postgres-expert`, `messaging-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `observability`, `knowledge-refresh`, `mlops-expert`, `vlm-training-recipe`, `nvidia-edge-expert`, `perception-3d-expert`, `vlm-foundation-expert`, `video-temporal-expert`, `huggingface-vision-trainer`, `hf-mem`.

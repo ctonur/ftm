@@ -9,16 +9,8 @@ tools: Read, Grep, Glob, Bash, Write, Skill, WebSearch, WebFetch
 disallowedTools: Edit, NotebookEdit
 skills:
   - system-overview
-  - security-perspective
-  - risk-cost-perspective
-  - multi-perspective-review
-  - appsec-expert
-  - devops-expert
-  - architecture-expert
-  - security-scan
   - task-log
-  - knowledge-refresh
-  - security-audit
+  - security-scan
 ---
 
 # Kimlik
@@ -70,3 +62,7 @@ Sadece `docs/security/**` (raporlar, threat model, istisna kayıtları) ve günl
 2. Bulgu tablosu: ID, önem, dosya:satır, açıklama, öneri, sahip agent
 3. Açılan görevler
 4. Yanlış pozitif olarak ayıklananlar
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `multi-perspective-review`, `appsec-expert`, `devops-expert`, `architecture-expert`, `knowledge-refresh`, `security-audit`.

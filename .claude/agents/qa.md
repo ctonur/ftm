@@ -7,17 +7,8 @@ memory: project
 color: green
 skills:
   - system-overview
-  - security-perspective
-  - ux-perspective
-  - multi-perspective-review
-  - testing-expert
-  - typescript-expert
-  - python-expert
-  - test-suite
-  - api-contract
   - task-log
-  - api-docs
-  - knowledge-refresh
+  - test-suite
 ---
 
 # Kimlik
@@ -59,3 +50,7 @@ Servis agent'ları kendi unit testlerini yazar. Sen eksik olanı tamamlar, enteg
 2. Paket bazında tablo: lint, typecheck, test (geçen/başarısız), coverage
 3. Başarısız testler: dosya, hata özeti, muhtemel sahip
 4. Açılan görevler
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `ux-perspective`, `multi-perspective-review`, `testing-expert`, `typescript-expert`, `python-expert`, `api-contract`, `api-docs`, `knowledge-refresh`.

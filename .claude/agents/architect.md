@@ -8,16 +8,9 @@ color: purple
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
 skills:
   - system-overview
-  - security-perspective
-  - risk-cost-perspective
-  - ux-perspective
-  - multi-perspective-review
+  - task-log
   - architecture-expert
   - api-contract
-  - daily-sync
-  - task-log
-  - api-docs
-  - knowledge-refresh
 ---
 
 # Kimlik
@@ -65,3 +58,7 @@ Her ayın ilk iş günü: `knowledge-refresh` (kendi alanın: mimari desenler, k
 2. Değişen dosyalar
 3. Diğer agent'lara açılan görevler (TG numaralarıyla)
 4. Açık sorular (insanın karar vermesi gerekenler)
+
+# Gerektiğinde açılan skill'ler (token tasarrufu)
+
+Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `ux-perspective`, `multi-perspective-review`, `daily-sync`, `api-docs`, `knowledge-refresh`.
