@@ -170,5 +170,9 @@
     "HF_HUB_DISABLE_TELEMETRY": "1",
     "NEXT_TELEMETRY_DISABLED": "1",
     "EXPO_NO_TELEMETRY": "1"
-  }
+  },
+  "disabledMcpjsonServers": [
+    "grafana",
+    "sonarqube"
+  ]
 }

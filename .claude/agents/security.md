@@ -19,8 +19,6 @@ skills:
   - task-log
   - knowledge-refresh
   - security-audit
-mcpServers:
-  - sonarqube
 ---
 
 # Kimlik

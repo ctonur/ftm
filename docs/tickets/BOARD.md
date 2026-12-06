@@ -24,7 +24,7 @@
 | [TG-0008](TG-0008.md) | P0 | backend-platform | packages/nest-common v0.1: JWT guard, problem+json, outbox, rabbit, pino, otel | TG-0005 | evet | - |
 | [TG-0022](TG-0022.md) | P0 | architect | ADR uzlaştırma: ftm ADR 0001-0014 ↔ hedef mimari (adım adım ayrıştırma, galeri kaldırma, API üzerinden yükleme, durum eşlemesi, MinIO riski) | - | evet | - |
 | [TG-0023](TG-0023.md) | P0 | backend-core | Durum makinesine AWAITING_USER_CONFIRMATION, NO_EVENT_FOUND, VERIFIED ekle (APPROVED_FOR_REVIEW eşlemesi, migration + rollback) | TG-0022 | bekliyor | - |
-| [TG-0025](TG-0025.md) | P0 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | TG-0022 | bekliyor | - |
+| [TG-0025](TG-0025.md) | P0 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | - | evet | - |
 | [TG-0027](TG-0027.md) | P0 | ai-ml | İlk AI dilimi: ai-service iskeleti (FastAPI, RF-DETR hazır model + kural motoru, CPU) + compose'a ekleme | - | evet | - |
 | [TG-0028](TG-0028.md) | P0 | architect | Faz 6: alan sözlüğü + C2PA/EXIF eşleme tablosu, OpenAPI snapshot + taslak delta, eski dokümanlarda faz numarası düzeltme | - | evet | - |
 | [TG-0029](TG-0029.md) | P0 | backend-core | Faz 6: migration + rollback (permissionStatus/Accuracy, deviceFixDistanceM, deviceTimezone, clockSkewSec, evidence metadata zaman kolonları), DTO, X-Client-Time, ST_DWithin repository | TG-0028 | bekliyor | - |

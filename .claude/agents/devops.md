@@ -19,9 +19,6 @@ skills:
   - knowledge-refresh
   - mlops-expert
   - nvidia-edge-expert
-mcpServers:
-  - grafana
-  - sonarqube
 ---
 
 # Kimlik

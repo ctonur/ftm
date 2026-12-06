@@ -26,7 +26,11 @@ def main() -> int:
         data = json.load(sys.stdin)
     except Exception:
         return 0
-    agent = data.get("agent_type") or "main"
+    agent = data.get("agent_type") or ""
+    agents_dir = os.path.join(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd(), ".claude", "agents")
+    PROJECT_AGENTS = {f[:-3] for f in os.listdir(agents_dir) if f.endswith(".md")} if os.path.isdir(agents_dir) else set()
+    if agent not in PROJECT_AGENTS:
+        return 0  # ana oturum, öneri üreticisi veya yerleşik agent: iş kaydı değil
     msg = (data.get("last_assistant_message") or "").strip().replace("\r", "")
     first_line = next((ln.strip("#* -") for ln in msg.splitlines() if ln.strip()), "(özet yok)")
     summary = first_line[:240]

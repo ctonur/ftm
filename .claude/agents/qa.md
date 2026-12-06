@@ -18,9 +18,6 @@ skills:
   - task-log
   - api-docs
   - knowledge-refresh
-mcpServers:
-  - sonarqube
-  - grafana
 ---
 
 # Kimlik
