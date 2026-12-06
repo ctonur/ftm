@@ -33,6 +33,18 @@ function requireStorage(): DraftStorage {
   return storage;
 }
 
+/** Removes evidence that did not come from the in-app camera (legacy gallery drafts). Drafts mid-submission are left untouched. */
+async function purgeNonCameraEvidence(draft: ReportDraft): Promise<ReportDraft> {
+  if (draft.submission) return draft;
+  // Persisted data is untrusted: older versions wrote `source: 'gallery'`.
+  const legacy = draft.evidence.filter((e) => (e.source as string) !== 'camera');
+  if (legacy.length === 0) return draft;
+  const cleaned = { ...draft, evidence: draft.evidence.filter((e) => (e.source as string) === 'camera'), updatedAt: now() };
+  await requireStorage().save(cleaned);
+  for (const e of legacy) await requireStorage().removeMedia(e.uri);
+  return cleaned;
+}
+
 export const useDraftStore = create<DraftState>()((set, get) => {
   async function persist(draft: ReportDraft): Promise<ReportDraft> {
     const updated = { ...draft, updatedAt: now() };
@@ -57,7 +69,11 @@ export const useDraftStore = create<DraftState>()((set, get) => {
 
     async hydrate() {
       const all = await requireStorage().loadAll();
-      set({ drafts: Object.fromEntries(all.map((d) => [d.id, d])), hydrated: true });
+      // Gallery import was closed (ADR-013, TG-0025). Drafts saved by an older version may still hold
+      // gallery evidence: drop it (and its on-device copy) from every draft that is not being submitted.
+      const drafts: ReportDraft[] = [];
+      for (const d of all) drafts.push(await purgeNonCameraEvidence(d));
+      set({ drafts: Object.fromEntries(drafts.map((d) => [d.id, d])), hydrated: true });
     },
 
     async createDraft({ ownerSub, category, categoryLabel, rules }) {

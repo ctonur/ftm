@@ -99,7 +99,6 @@ function evidenceMetadata(e: DraftEvidence): EvidenceMetadata {
     sha256: e.sha256,
     ...(e.capturedAt ? { capturedAt: e.capturedAt } : {}),
     ...(e.durationSeconds !== undefined ? { durationSeconds: Math.ceil(e.durationSeconds) } : {}),
-    ...(e.fileName ? { originalFilename: e.fileName } : {}),
   };
 }
 

@@ -1,19 +1,18 @@
 import type { CategoryRules } from '@trafik-gozu/validation';
 import { instant, isoWithOffset } from './time';
 
-/** Evidence picked/captured by the user. `uri` may point to a temporary file (camera/picker cache). */
+/** Evidence captured by the user with the in-app camera. `uri` may point to a temporary file (camera cache). */
 export interface PickedMedia {
   uri: string;
   kind: 'photo' | 'video';
   mimeType: string;
-  source: 'camera' | 'gallery';
-  /** ISO-8601 – capture time (camera) or EXIF DateTimeOriginal (gallery), if known. */
+  /** Always `camera`: gallery import is closed (ADR-013). */
+  source: 'camera';
+  /** ISO-8601 – device clock at capture time, if known. */
   capturedAt: string | null;
   durationSeconds?: number;
   width?: number;
   height?: number;
-  /** File name reported by the gallery (informational; camera captures have none). */
-  fileName?: string;
 }
 
 /**

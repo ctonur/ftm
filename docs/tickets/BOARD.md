@@ -6,17 +6,17 @@
 
 | Agent | todo | doing | review | blocked | done |
 |---|---|---|---|---|---|
-| architect | 6 | 0 | 0 | 0 | 1 |
+| architect | 5 | 0 | 0 | 0 | 2 |
 | backend-core | 3 | 0 | 0 | 0 | 0 |
 | backend-platform | 4 | 0 | 0 | 0 | 0 |
 | ai-ml | 5 | 0 | 0 | 0 | 0 |
-| mobile | 4 | 0 | 0 | 0 | 0 |
+| mobile | 3 | 0 | 0 | 0 | 1 |
 | devops | 4 | 0 | 0 | 0 | 2 |
 | security | 2 | 0 | 0 | 0 | 0 |
 | qa | 1 | 0 | 0 | 0 | 0 |
 | insan | 1 | 0 | 0 | 0 | 2 |
 
-## TODO (30)
+## TODO (28)
 
 | ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
 |---|---|---|---|---|---|---|
@@ -24,10 +24,8 @@
 | [TG-0008](TG-0008.md) | P0 | backend-platform | packages/nest-common v0.1: JWT guard, problem+json, outbox, rabbit, pino, otel | TG-0005 | evet | - |
 | [TG-0022](TG-0022.md) | P0 | architect | ADR uzlaştırma: ftm ADR 0001-0014 ↔ hedef mimari (adım adım ayrıştırma, galeri kaldırma, API üzerinden yükleme, durum eşlemesi, MinIO riski) | - | evet | - |
 | [TG-0023](TG-0023.md) | P0 | backend-core | Durum makinesine AWAITING_USER_CONFIRMATION, NO_EVENT_FOUND, VERIFIED ekle (APPROVED_FOR_REVIEW eşlemesi, migration + rollback) | TG-0022 | bekliyor | - |
-| [TG-0025](TG-0025.md) | P0 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | - | evet | - |
 | [TG-0027](TG-0027.md) | P0 | ai-ml | İlk AI dilimi: ai-service iskeleti (FastAPI, RF-DETR hazır model + kural motoru, CPU) + compose'a ekleme | - | evet | - |
-| [TG-0028](TG-0028.md) | P0 | architect | Faz 6: alan sözlüğü + C2PA/EXIF eşleme tablosu, OpenAPI snapshot + taslak delta, eski dokümanlarda faz numarası düzeltme | - | evet | - |
-| [TG-0029](TG-0029.md) | P0 | backend-core | Faz 6: migration + rollback (permissionStatus/Accuracy, deviceFixDistanceM, deviceTimezone, clockSkewSec, evidence metadata zaman kolonları), DTO, X-Client-Time, ST_DWithin repository | TG-0028 | bekliyor | - |
+| [TG-0029](TG-0029.md) | P0 | backend-core | Faz 6: migration + rollback (permissionStatus/Accuracy, deviceFixDistanceM, deviceTimezone, clockSkewSec, evidence metadata zaman kolonları), DTO, X-Client-Time, ST_DWithin repository | TG-0028 | evet | - |
 | [TG-0030](TG-0030.md) | P0 | mobile | Faz 6 mobil: izin + hassasiyet, IANA saat dilimi, harita (MapProvider + yerel tile), manuel düzeltme, X-Client-Time, TG-0034 dahil | TG-0028, TG-0029, TG-0025 | bekliyor | - |
 | [TG-0032](TG-0032.md) | P0 | qa | Faz 6 test matrisi: API integration + mobil + PostGIS (DST, saat dilimleri, saat kayması, geçersiz koordinat) | TG-0029, TG-0030, TG-0031, TG-0035 | bekliyor | - |
 | [TG-0004](TG-0004.md) | P1 | insan | Claude Code yeniden başlat: workspace trust, MCP onayları, Hugging Face girişi | - | evet | - |
@@ -63,7 +61,7 @@ _yok_
 
 _yok_
 
-## DONE (5)
+## DONE (7)
 
 | ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
 |---|---|---|---|---|---|---|
@@ -72,3 +70,5 @@ _yok_
 | [TG-0003](TG-0003.md) | P0 | insan | Karar: repo public mi private mi? (SonarQube Cloud vs Community Build, YOLO AGPL) | - | - | - |
 | [TG-0005](TG-0005.md) | P0 | devops | Monorepo iskeleti: pnpm + Turborepo + uv workspace, Lefthook, commitlint | - | - | - |
 | [TG-0006](TG-0006.md) | P0 | devops | infra/compose: 14 container + profiller, .env.example, health check'ler, Makefile | TG-0005 | - | - |
+| [TG-0025](TG-0025.md) | P0 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | - | - | - |
+| [TG-0028](TG-0028.md) | P0 | architect | Faz 6: alan sözlüğü + C2PA/EXIF eşleme tablosu, OpenAPI snapshot + taslak delta, eski dokümanlarda faz numarası düzeltme | - | - | - |

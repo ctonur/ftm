@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/generated/**', '**/.expo/**', '**/backups/**', '**/artifacts/**', 'docs/**', '**/*.cjs', 'apps/mobile/expo-env.d.ts', 'apps/mobile/babel.config.js', 'apps/mobile/metro.config.js', 'services/api/jest.config.js'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/generated/**', '**/.expo/**', '**/backups/**', '**/artifacts/**', 'docs/**', '.claude/**', '**/*.cjs', 'apps/mobile/expo-env.d.ts', 'apps/mobile/babel.config.js', 'apps/mobile/metro.config.js', 'services/api/jest.config.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

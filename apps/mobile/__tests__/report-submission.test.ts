@@ -245,7 +245,7 @@ function file(name: string, size = 3000): string {
   return uri;
 }
 
-async function readyDraft(sizes: number[] = [1000, 1200], extra: { fileName?: string } = {}): Promise<ReportDraft> {
+async function readyDraft(sizes: number[] = [1000, 1200]): Promise<ReportDraft> {
   const s = useDraftStore.getState();
   const d = await s.createDraft({ ownerSub: 'kc-1', category: 'illegal_parking', categoryLabel: 'Yanlış Park', rules: RULES });
   await s.addEvidence(
@@ -254,9 +254,8 @@ async function readyDraft(sizes: number[] = [1000, 1200], extra: { fileName?: st
       uri: file(`ev-${i}-${size}.jpg`, size),
       kind: 'photo' as const,
       mimeType: 'image/jpeg',
-      source: 'gallery' as const,
+      source: 'camera' as const,
       capturedAt: new Date(Date.now() - 60_000).toISOString(),
-      ...extra,
     })),
   );
   await s.setLocation(d.id, { latitude: 41, longitude: 29, accuracyM: 5, capturedAt: new Date().toISOString() });
@@ -309,8 +308,8 @@ describe('report submission (direct upload to storage)', () => {
     expect(server.putHeaders).toEqual([{ 'Content-Type': 'image/jpeg' }]);
   });
 
-  it('sends incident time, location, description and per-file metadata (incl. device SHA-256 and file name)', async () => {
-    const d = await readyDraft([1000], { fileName: 'IMG_0042.JPG' });
+  it('sends incident time, location, description and per-file metadata (incl. device SHA-256, never a file name)', async () => {
+    const d = await readyDraft([1000]);
     const spy = jest.spyOn(server.api, 'createReport');
     await submitDraft(d, deps);
     const [input, key] = spy.mock.calls[0]!;
@@ -320,8 +319,9 @@ describe('report submission (direct upload to storage)', () => {
       description: 'Kaldırıma park',
       location: { latitude: 41, longitude: 29, accuracyM: 5 },
       incidentAt: d.evidence[0]!.capturedAt,
-      evidence: [{ kind: 'photo', mimeType: 'image/jpeg', sizeBytes: d.evidence[0]!.sizeBytes, sha256: d.evidence[0]!.sha256, originalFilename: 'IMG_0042.JPG' }],
+      evidence: [{ kind: 'photo', mimeType: 'image/jpeg', sizeBytes: d.evidence[0]!.sizeBytes, sha256: d.evidence[0]!.sha256 }],
     });
+    expect(input.evidence[0]).not.toHaveProperty('originalFilename');
   });
 
   it('large files are uploaded in parts (exact byte ranges) with continuous progress', async () => {
@@ -513,7 +513,7 @@ describe('report submission (direct upload to storage)', () => {
       // The user removes the refused file and adds another one (same screen as before submission).
       const store = useDraftStore.getState();
       await store.removeEvidence(d.id, failed.evidence[0]!.id);
-      await store.addEvidence(d.id, [{ uri: file('replacement.jpg', 1700), kind: 'photo', mimeType: 'image/jpeg', source: 'gallery', capturedAt: new Date().toISOString() }]);
+      await store.addEvidence(d.id, [{ uri: file('replacement.jpg', 1700), kind: 'photo', mimeType: 'image/jpeg', source: 'camera', capturedAt: new Date().toISOString() }]);
       const edited = latest(d.id);
       expect(edited.evidence).toHaveLength(2);
       expect(edited.evidence.some((e) => e.rejected)).toBe(false);
@@ -585,7 +585,7 @@ describe('what is sent to the API (time zone and provenance are preserved, nothi
   it('sends the incident time with the camera\'s UTC offset, the evidence capture time with its offset, and the GPS provenance', async () => {
     const s = useDraftStore.getState();
     const d = await s.createDraft({ ownerSub: 'kc-1', category: 'illegal_parking', categoryLabel: 'Yanlış Park', rules: RULES });
-    await s.addEvidence(d.id, [{ uri: file('tz.jpg', 900), kind: 'photo', mimeType: 'image/jpeg', source: 'gallery', capturedAt: '2026-12-01T09:15:00.000+03:00' }]);
+    await s.addEvidence(d.id, [{ uri: file('tz.jpg', 900), kind: 'photo', mimeType: 'image/jpeg', source: 'camera', capturedAt: '2026-12-01T09:15:00.000+03:00' }]);
     await s.setLocation(d.id, { latitude: 41.0082, longitude: 28.9784, accuracyM: 4.5, capturedAt: '2026-12-01T06:14:50.000Z', mocked: true });
     const draft = useDraftStore.getState().drafts[d.id]!;
     const spy = jest.spyOn(server.api, 'createReport');

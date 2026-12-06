@@ -43,7 +43,7 @@ export function CameraCaptureScreen() {
             <Text style={[typography.body, styles.text]}>
               {camPerm.canAskAgain
                 ? 'İhlali fotoğraf veya video ile kanıtlamak için kameraya erişim izni verin.'
-                : 'Kamera izni kapalı. Ayarlar’dan Trafik Gözü için kamera iznini açabilir veya galeriden kanıt seçebilirsiniz.'}
+                : 'Kamera izni kapalı. Kanıt yalnızca uygulama içi kamerayla eklenebilir; Ayarlar’dan Trafik Gözü için kamera iznini açın.'}
             </Text>
           </View>
           {camPerm.canAskAgain ? (

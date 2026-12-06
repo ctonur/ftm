@@ -1,28 +1,26 @@
 /**
- * Drafts, media import, gallery, EXIF time and location – running the REAL draftStorage code
+ * Drafts, media import, MIME helpers and location – running the REAL draftStorage code
  * against the in-memory expo-file-system double (jest.setup.ts).
  */
 import { createHash } from 'node:crypto';
 import * as FileSystem from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { fileDraftStorage } from '@/features/report/draftStorage';
 import { selectDraftsOf, useDraftStore } from '@/features/report/draftStore';
 import { captureLocation } from '@/features/report/location';
-import { exifDateToIso, mimeTypeFor, pickFromGallery } from '@/features/report/media';
+import { mimeTypeFor } from '@/features/report/media';
 import type { PickedMedia } from '@/features/report/types';
 
 const fs = (FileSystem as unknown as { __fs: { files: Map<string, Uint8Array> } }).__fs;
-const picker = ImagePicker as jest.Mocked<typeof ImagePicker>;
 const location = Location as jest.Mocked<typeof Location>;
 
 const RULES = { code: 'illegal_parking', minEvidence: 1, maxEvidence: 5, allowedMediaKinds: ['photo', 'video'] as ('photo' | 'video')[], maxVideoSeconds: 60 };
 const initial = useDraftStore.getState();
 
-/** Places a fake "original" file (with an EXIF marker) where the camera/picker would. */
+/** Places a fake "original" file (with an EXIF marker) where the camera would. */
 function originalFile(name: string, marker = name): { uri: string; bytes: Uint8Array; sha256: string } {
   const bytes = new TextEncoder().encode(`\xff\xd8 Exif\0\0 Make=${marker} DateTimeOriginal=2026:11:30 09:15:00 …pixels…`);
-  const uri = `file:///cache/picker/${name}`;
+  const uri = `file:///cache/camera/${name}`;
   fs.files.set(uri, bytes);
   return { uri, bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
@@ -31,7 +29,7 @@ const photo = (uri: string, extra: Partial<PickedMedia> = {}): PickedMedia => ({
   uri,
   kind: 'photo',
   mimeType: 'image/jpeg',
-  source: 'gallery',
+  source: 'camera',
   capturedAt: '2026-11-30T09:15:00.000+03:00',
   ...extra,
 });
@@ -70,6 +68,35 @@ describe('draft saving & restoration (application restart)', () => {
       evidence: [{ kind: 'photo', sha256: src.sha256, sizeBytes: src.bytes.length }],
     });
     expect(fs.files.has(restored.evidence[0]!.uri)).toBe(true); // media copy survives too
+  });
+
+  it('closed gallery path: legacy gallery evidence is purged on restart; camera evidence and submitting drafts are kept', async () => {
+    const d = await newDraft();
+    const cam = originalFile('cam.jpg', 'cam');
+    const legacy = originalFile('legacy.jpg', 'legacy');
+    await useDraftStore.getState().addEvidence(d.id, [photo(cam.uri), photo(legacy.uri)]);
+    // Simulate a draft written by an older app version: the 2nd item came from the gallery.
+    const stored = useDraftStore.getState().drafts[d.id]!;
+    const legacyUri = stored.evidence[1]!.uri;
+    await fileDraftStorage.save({ ...stored, evidence: [stored.evidence[0]!, { ...stored.evidence[1]!, source: 'gallery' as never }] });
+    const submitting = await newDraft('kc-user-2');
+    await useDraftStore.getState().addEvidence(submitting.id, [photo(originalFile('s.jpg', 's').uri)]);
+    const sub = useDraftStore.getState().drafts[submitting.id]!;
+    await fileDraftStorage.save({
+      ...sub,
+      evidence: [{ ...sub.evidence[0]!, source: 'gallery' as never }],
+      submission: { idempotencyKey: 'k', phase: 'uploading', serverReportId: 's', updatedAt: 'x' },
+    });
+
+    useDraftStore.setState(initial, true);
+    useDraftStore.getState().attach(fileDraftStorage);
+    await useDraftStore.getState().hydrate();
+
+    const restored = useDraftStore.getState().drafts[d.id]!;
+    expect(restored.evidence.map((e) => e.source)).toEqual(['camera']);
+    expect(fs.files.has(legacyUri)).toBe(false); // the on-device copy is deleted as well
+    expect(fs.files.has(restored.evidence[0]!.uri)).toBe(true);
+    expect(useDraftStore.getState().drafts[submitting.id]!.evidence).toHaveLength(1); // mid-submission draft untouched
   });
 
   it('a corrupt draft record does not break restoration of the others', async () => {
@@ -147,59 +174,7 @@ describe('evidence import – original preserved', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('gallery access', () => {
-  it('denied permission → reports denial (and whether the OS will ask again)', async () => {
-    picker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ granted: false, canAskAgain: false, status: 'denied' } as never);
-    expect(await pickFromGallery(5)).toEqual({ status: 'denied', canAskAgain: false });
-    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
-  });
-
-  it('opens the picker with original-preserving options and multiple selection', async () => {
-    picker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: true, assets: null } as never);
-    expect(await pickFromGallery(3)).toEqual({ status: 'cancelled' });
-    expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        mediaTypes: ['images', 'videos'],
-        allowsMultipleSelection: true,
-        selectionLimit: 3,
-        quality: 1,
-        allowsEditing: false,
-        exif: true,
-        preferredAssetRepresentationMode: 'current',
-        videoExportPreset: 0,
-      }),
-    );
-  });
-
-  it('maps photos and videos (EXIF capture time, duration ms → s) and rejects unsupported types', async () => {
-    picker.launchImageLibraryAsync.mockResolvedValueOnce({
-      canceled: false,
-      assets: [
-        { uri: 'file:///cache/p1.heic', type: 'image', mimeType: 'image/heic', width: 1, height: 1, exif: { DateTimeOriginal: '2026:11:30 09:15:00', OffsetTimeOriginal: '+03:00' } },
-        { uri: 'file:///cache/v1.mov', type: 'video', mimeType: 'video/quicktime', width: 1, height: 1, duration: 12_400 },
-        { uri: 'file:///cache/doc.gif', type: 'image', mimeType: 'image/gif', width: 1, height: 1 },
-      ],
-    } as never);
-    const res = await pickFromGallery(5);
-    expect(res).toEqual({
-      status: 'picked',
-      rejected: 1,
-      items: [
-        expect.objectContaining({ kind: 'photo', mimeType: 'image/heic', source: 'gallery', capturedAt: '2026-11-30T09:15:00.000+03:00' }),
-        expect.objectContaining({ kind: 'video', mimeType: 'video/quicktime', durationSeconds: 12.4, capturedAt: null }),
-      ],
-    });
-  });
-});
-
-describe('EXIF date & MIME helpers', () => {
-  it('converts EXIF DateTimeOriginal with and without offset', () => {
-    expect(exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00', OffsetTimeOriginal: '+03:00' })).toBe('2026-11-30T09:15:00.000+03:00'); // same instant as 06:15Z, original zone kept
-    expect(new Date(exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00' })!).getTime()).toBe(new Date(2026, 10, 30, 9, 15, 0).getTime());
-    expect(exifDateToIso({ DateTimeOriginal: 'garbage' })).toBeNull();
-    expect(exifDateToIso(null)).toBeNull();
-  });
-
+describe('MIME helpers', () => {
   it('derives MIME types from declared type or extension', () => {
     expect(mimeTypeFor('file:///x.MOV')).toBe('video/quicktime');
     expect(mimeTypeFor('file:///x', 'image/jpeg')).toBe('image/jpeg');

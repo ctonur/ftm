@@ -14,7 +14,6 @@ import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import { useDraftStore } from '@/features/report/draftStore';
 import { captureLocation } from '@/features/report/location';
-import { pickFromGallery } from '@/features/report/media';
 import { incidentAtOf } from '@/features/report/types';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme';
 
@@ -27,15 +26,14 @@ const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /**
- * Steps 2–6: evidence (camera / gallery), optional description, location, date/time metadata.
+ * Steps 2–6: evidence (in-app camera only), optional description, location, date/time metadata.
  * Everything is saved to the device immediately; "Taslağı kaydet" just leaves the screen.
  */
 export function DraftEditorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const draft = useDraftStore((s) => s.drafts[id]);
-  const { addEvidence, removeEvidence, setDescription, setLocation, discard } = useDraftStore.getState();
-  const [notice, setNotice] = useState<Notice>(null);
+  const { removeEvidence, setDescription, setLocation, discard } = useDraftStore.getState();
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<Notice>(null);
 
@@ -83,23 +81,6 @@ export function DraftEditorScreen() {
   const locked = Boolean(draft.submission);
   const evidenceEditable = canEditEvidence(draft);
   const rejectedCount = draft.evidence.filter((e) => e.rejected).length;
-
-  const openGallery = async () => {
-    setNotice(null);
-    const res = await pickFromGallery(remaining);
-    if (res.status === 'denied') {
-      setNotice({
-        tone: 'error',
-        text: res.canAskAgain ? 'Galeriye erişim izni verilmedi.' : 'Galeri erişimi kapalı. Ayarlar’dan izin verebilirsiniz.',
-        settings: !res.canAskAgain,
-      });
-      return;
-    }
-    if (res.status === 'cancelled') return;
-    const { added, skipped } = await addEvidence(draft.id, res.items);
-    const rejected = res.rejected + skipped;
-    if (rejected > 0) setNotice({ tone: 'info', text: `${added} kanıt eklendi. ${rejected} dosya eklenemedi (desteklenmeyen tür, tekrar veya sınır aşımı).` });
-  };
 
   const confirmDiscard = () =>
     Alert.alert('Bildirimi iptal et', 'Bu taslak ve eklediğiniz kanıtların cihazdaki kopyaları silinecek.', [
@@ -155,28 +136,15 @@ export function DraftEditorScreen() {
             ))}
           </ScrollView>
         )}
-        {notice ? (
-          <View style={[styles.notice, notice.tone === 'error' ? styles.error : styles.info]} testID="evidence-notice" accessibilityRole="alert">
-            <Text style={styles.noticeText}>{notice.text}</Text>
-            {notice.settings ? <Button label="Ayarları aç" variant="ghost" icon="settings-outline" onPress={() => void Linking.openSettings()} /> : null}
-          </View>
-        ) : null}
         {evidenceEditable ? (
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <Button
-                testID="add-camera"
-                label="Çek"
-                icon="camera"
-                variant="secondary"
-                disabled={remaining <= 0}
-                onPress={() => router.push(`/report/draft/${draft.id}/camera`)}
-              />
-            </View>
-            <View style={styles.flex}>
-              <Button testID="add-gallery" label="Galeriden seç" icon="images" variant="ghost" disabled={remaining <= 0} onPress={() => void openGallery()} />
-            </View>
-          </View>
+          <Button
+            testID="add-camera"
+            label="Çek"
+            icon="camera"
+            variant="secondary"
+            disabled={remaining <= 0}
+            onPress={() => router.push(`/report/draft/${draft.id}/camera`)}
+          />
         ) : null}
       </Card>
 

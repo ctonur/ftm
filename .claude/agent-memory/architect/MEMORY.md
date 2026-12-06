@@ -1,0 +1,2 @@
+- [Faz numaralandırması](project-phase-numbering.md) — ftm Faz N vs hedef H0-H7; Faz 7 (bulut vs bildirim) çakışması açık
+- [Çevrimdışı spesifikasyon doğrulaması](project-offline-spec-verification.md) — C2PA/EXIF/Overlay metni repoda yok, eşlemeler NOT VERIFIED

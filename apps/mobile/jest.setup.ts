@@ -180,13 +180,6 @@ jest.mock('expo-camera', () => {
   return { CameraView, useCameraPermissions: usePerm('camera'), useMicrophonePermissions: usePerm('microphone'), __camera: camera, __perms: perms };
 });
 
-jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true, status: 'granted' })),
-  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
-  UIImagePickerPreferredAssetRepresentationMode: { Automatic: 'automatic', Compatible: 'compatible', Current: 'current' },
-  VideoExportPreset: { Passthrough: 0 },
-}));
-
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true, status: 'granted' })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 41.0082, longitude: 28.9784, accuracy: 6.5 }, timestamp: Date.parse('2026-11-30T08:00:00Z'), mocked: false })),

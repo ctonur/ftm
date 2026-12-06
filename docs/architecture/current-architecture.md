@@ -4,7 +4,7 @@ State after the pre-Phase-7 review, 2026-12-02. Earlier overview: [overview.md](
 
 ## 1. Original assessment (before the review)
 
-The task assumed *"Phases 1–6 have already been implemented"*. **The repository contains Phases 1–5.** `services/ai-service/` and `services/media-service/` hold only a README ("not implemented"), `apps/admin-web/` likewise; there is no FastAPI code, no Phase-6 documentation or test report, no file changed after the Phase-5 report, and no git history (no commit exists). This review therefore assessed what is actually present and treats the Python AI service as **not implemented** (its requirement "stay independent" is a design constraint, not a verified property).
+The task assumed *"Phases 1–6 have already been implemented"*. **The repository contains Phases 1–5.** `services/ai-service/` and `services/media-service/` hold only a README ("not implemented"), `apps/admin-web/` likewise; there is no FastAPI code, no Phase-6 documentation or test report, no file changed after the Phase-5 report, and no git history (no commit exists). This review therefore assessed what is actually present and treats the Python AI service as **not implemented** (its requirement "stay independent" is a design constraint, not a verified property). *(Numaralandırma notu, TG-0028: burada "Phase 6" o günkü görev metnindeki AI servisi fazıdır. Güncel planda Faz 6 = GPS, tarih ve zaman, bkz. [phase-6-gps-time](../phases/phase-6-gps-time.md). AI ilk dilimi TG-0027.)*
 
 Assessment of what *was* there: a sound modular monolith and a working, well-tested reporting flow (create → direct upload → verification → submit → review), with these structural weaknesses: API running as database superuser; no rate limiting; coordinates not validated at the database; client time zone lost; evidence order non-deterministic; image/dependency vulnerabilities; a gateway that broke when MinIO restarted and logged presigned signatures; no CI, no backups, no lint, no metrics/trace context; documentation not checked against the code. All are addressed or classified in [pre-phase-7-review](../reviews/pre-phase-7-review.md).
 
@@ -62,4 +62,4 @@ flowchart TB
 
 ## 6. Not built (explicit)
 
-AI/analysis service (Phase 6 content as described in the task) · reviewer/admin web console · notification delivery (Phase 7) · TLS/ingress/Kubernetes manifests · object-level encryption and WORM vault · malware scanning · privacy notice and consent flow · data-subject-request tooling · OpenTelemetry span export.
+AI/analysis service (described as "Phase 6" in the task of that day; current numbering: Faz 6 = GPS/zaman, AI first slice = TG-0027) · reviewer/admin web console · notification delivery (Phase 7) · TLS/ingress/Kubernetes manifests · object-level encryption and WORM vault · malware scanning · privacy notice and consent flow · data-subject-request tooling · OpenTelemetry span export.

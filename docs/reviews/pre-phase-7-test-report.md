@@ -153,7 +153,7 @@ Earlier in the review (kept for completeness): a first run with a throttler libr
 | **WORM / Object Lock deletion refusal**, SSE | Object Lock cannot be enabled on the existing bucket and SSE needs a KMS (both verified); the deletion experiment's cleanup was blocked by the sandbox and not retried by another route |
 | **TLS**, malware scanning, penetration test, fuzzing | not implemented / not performed |
 | Kubernetes, Istio/Kiali, PgBouncer, graceful draining under load | design checks only |
-| Phase 6 (AI service) | does not exist in the repository |
+| AI service (called "Phase 6" in the task of that day; current Faz 6 = GPS/zaman, [phase-6-gps-time](../phases/phase-6-gps-time.md)) | does not exist in the repository |
 
 ## 8. Reproduce
 

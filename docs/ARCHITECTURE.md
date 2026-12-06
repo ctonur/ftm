@@ -329,16 +329,18 @@ trafik-gozu/
 
 ## 13. Yol haritası
 
-| Faz | İçerik |
+> **Numaralandırma (TG-0028, 2026-12-06):** Bu tablo hedef mimarinin **iş paketleri** sırasıdır ve **H0-H7** olarak anılır. ftm faz numaralarıyla aynı şey değildir. ftm'de Faz 1-5 uygulandı (mobil uygulama iskeleti ve lokal ortam, backend ve veritabanı, kimlik doğrulama, raporlama akışı, medya yükleme; [test raporları](testing/README.md)). **Faz 6 = GPS, tarih ve zaman** ([phase-6-gps-time](phases/phase-6-gps-time.md)). Faz 7 = bildirimler ([phase-7-readiness](notifications/phase-7-readiness.md)). Eski dokümanlarda "Faz 6" diye anılan mobile-admin / VLM paketi burada **H6**'dır. İlk AI dilimi TG-0027'de ayrıca planlanır. Paketlerin ftm fazlarıyla uzlaştırması: TG-0022.
+
+| Paket | İçerik |
 |---|---|
-| **0** | Monorepo iskeleti, Compose (14 container), Keycloak realm, CI kalite ve güvenlik hattı, SonarQube |
-| **1** | media-service + media-worker: yükleme, hash, blur türevi |
-| **2** | report-service: durum makinesi, analiz isteği. ai-service: YOLO + kural motoru (VLM kapalı) |
-| **3** | mobile-user: çek, yükle, onayla. notification-service |
-| **4** | review-service + admin-web: inceleme kuyruğu, karar, audit |
-| **5** | dataset-service + öğretme akışı (admin web), few-shot hafızası |
-| **6** | mobile-admin, VLM (GPU profili), MLflow, CVAT, ilk fine-tune |
-| **7** | Staging/prod VM'leri, gözlemlenebilirlik, pentest, KVKK, mağaza hazırlığı |
+| **H0** | Monorepo iskeleti, Compose (14 container), Keycloak realm, CI kalite ve güvenlik hattı, SonarQube |
+| **H1** | media-service + media-worker: yükleme, hash, blur türevi |
+| **H2** | report-service: durum makinesi, analiz isteği. ai-service: YOLO + kural motoru (VLM kapalı) |
+| **H3** | mobile-user: çek, yükle, onayla. notification-service |
+| **H4** | review-service + admin-web: inceleme kuyruğu, karar, audit |
+| **H5** | dataset-service + öğretme akışı (admin web), few-shot hafızası |
+| **H6** | mobile-admin, VLM (GPU profili), MLflow, CVAT, ilk fine-tune |
+| **H7** | Staging/prod VM'leri, gözlemlenebilirlik, pentest, KVKK, mağaza hazırlığı |
 
 ---
 

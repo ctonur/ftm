@@ -1,0 +1,1 @@
+- [Mobil kod yeri](project-mobile-layout.md) — ftm'de tek uygulama apps/mobile (mobile-user/admin ayrımı henüz yok); komutlar ve tuzaklar

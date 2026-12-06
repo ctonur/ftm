@@ -1,5 +1,4 @@
 /** Time handling and the network-stall watchdog (pure logic, no native modules). */
-import { exifDateToIso } from '@/features/report/media';
 import { stallFixture } from './stall-fixture';
 import { withStallWatchdog } from '@/features/report/stallWatchdog';
 import { deviceOffsetMinutes, instant, isoWithOffset, localNowIso, withDeviceOffset } from '@/features/report/time';
@@ -38,25 +37,6 @@ describe('withDeviceOffset', () => {
     expect(instant(z)).toBe(Date.parse('2026-12-01T07:15:00.000Z'));
     expect(z).toMatch(/[+-]\d{2}:\d{2}$/);
     expect(withDeviceOffset('garbage')).toBe('garbage');
-  });
-});
-
-describe('EXIF capture times keep the camera\'s own time zone', () => {
-  it('uses OffsetTimeOriginal when the camera wrote one', () => {
-    expect(exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00', OffsetTimeOriginal: '+03:00' })).toBe('2026-11-30T09:15:00.000+03:00');
-    expect(exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00', OffsetTimeOriginal: '-08:00' })).toBe('2026-11-30T09:15:00.000-08:00');
-    expect(instant(exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00', OffsetTimeOriginal: '+03:00' })!)).toBe(Date.parse('2026-11-30T06:15:00.000Z'));
-  });
-
-  it('assumes the device\'s local time when the EXIF has no offset, and still writes an explicit offset', () => {
-    const out = exifDateToIso({ DateTimeOriginal: '2026:11:30 09:15:00' })!;
-    expect(instant(out)).toBe(new Date(2026, 10, 30, 9, 15, 0).getTime());
-    expect(out).toMatch(/[+-]\d{2}:\d{2}$/);
-  });
-
-  it('returns null for unusable EXIF', () => {
-    expect(exifDateToIso({ DateTimeOriginal: 'garbage' })).toBeNull();
-    expect(exifDateToIso(null)).toBeNull();
   });
 });
 

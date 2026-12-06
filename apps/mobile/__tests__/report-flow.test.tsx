@@ -1,12 +1,11 @@
 /**
- * Phase 4 UI: category selection → evidence (camera / gallery) → description / location →
+ * Phase 4 UI: category selection → evidence (in-app camera only) → description / location →
  * review & confirm (progress, duplicate taps, network interruption) → tracking ID.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { Alert, Linking } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as FileSystem from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { ApiError } from '@trafik-gozu/api-client';
 import { fileDraftStorage } from '@/features/report/draftStorage';
@@ -69,7 +68,6 @@ jest.mock('@/features/report/submissionTransport', () => {
 
 const fs = (FileSystem as unknown as { __fs: { files: Map<string, Uint8Array> } }).__fs;
 const camera = jest.requireMock('expo-camera') as { __camera: { takePictureAsync: jest.Mock; recordAsync: jest.Mock; stopRecording: jest.Mock }; __perms: Record<string, any> };
-const picker = ImagePicker as jest.Mocked<typeof ImagePicker>;
 
 const CATEGORY = {
   code: 'illegal_parking',
@@ -284,33 +282,13 @@ describe('camera access & capture', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('draft editor: gallery, description, location, saving, cancellation', () => {
-  it('gallery: multiple evidence selection is added to the draft', async () => {
-    const d = await draftWith({ location: true });
-    placeFile('file:///cache/g1.jpg');
-    placeFile('file:///cache/g2.mp4', 9000);
-    picker.launchImageLibraryAsync.mockResolvedValueOnce({
-      canceled: false,
-      assets: [
-        { uri: 'file:///cache/g1.jpg', type: 'image', mimeType: 'image/jpeg', width: 1, height: 1, exif: { DateTimeOriginal: '2026:11:30 09:00:00', OffsetTimeOriginal: '+03:00' } },
-        { uri: 'file:///cache/g2.mp4', type: 'video', mimeType: 'video/mp4', width: 1, height: 1, duration: 8000 },
-      ],
-    } as never);
-    await renderWithProviders(<DraftEditorScreen />);
-    await fireEvent.press(screen.getByTestId('add-gallery'));
-    await waitFor(() => expect(useDraftStore.getState().drafts[d.id]!.evidence).toHaveLength(2));
-    expect(await screen.findByTestId('evidence-1')).toBeOnTheScreen();
-    expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsMultipleSelection: true, selectionLimit: 5 }));
-  });
-
-  it('gallery permission denied → message with settings link', async () => {
+describe('draft editor: camera-only evidence, description, location, saving, cancellation', () => {
+  it('there is no gallery entry point: only the in-app camera button is offered', async () => {
     await draftWith({ location: true });
-    picker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ granted: false, canAskAgain: false, status: 'denied' } as never);
     await renderWithProviders(<DraftEditorScreen />);
-    await fireEvent.press(screen.getByTestId('add-gallery'));
-    expect(await screen.findByText(/Galeri erişimi kapalı/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Ayarları aç'));
-    expect(Linking.openSettings).toHaveBeenCalled();
+    expect(screen.getByTestId('add-camera')).toBeOnTheScreen();
+    expect(screen.queryByTestId('add-gallery')).toBeNull();
+    expect(screen.queryByText(/Galeriden seç/)).toBeNull();
   });
 
   it('captures the location automatically; denied permission is explained', async () => {
@@ -367,7 +345,8 @@ describe('replacing a file the server refused', () => {
     expect(screen.getByTestId('rejected-evidence-hint')).toHaveTextContent(/1 kanıt sunucu tarafından kabul edilmedi/);
     expect(screen.getByTestId('evidence-rejected-0')).toBeOnTheScreen();
     expect(screen.queryByTestId('evidence-rejected-1')).toBeNull();
-    expect(screen.getByTestId('add-gallery')).toBeOnTheScreen();
+    expect(screen.getByTestId('add-camera')).toBeOnTheScreen();
+    expect(screen.queryByTestId('add-gallery')).toBeNull();
     expect(screen.getByTestId('draft-description').props.editable).toBe(false);
     expect(screen.queryByTestId('refresh-location')).toBeNull();
 

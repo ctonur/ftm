@@ -47,14 +47,6 @@
         }
       ],
       [
-        "expo-image-picker",
-        {
-          "photosPermission": "Galerinizdeki bir fotoğraf veya videoyu kanıt olarak eklemek için erişim gerekiyor.",
-          "cameraPermission": "Trafik ihlalini fotoğraf veya video ile kanıtlamak için kameraya erişim gerekiyor.",
-          "microphonePermission": "Video kanıtı kaydederken ses kaydı için mikrofona erişim gerekiyor."
-        }
-      ],
-      [
         "expo-location",
         {
           "locationWhenInUsePermission": "İhlalin yerini bildiriminize eklemek için konumunuza (yalnızca uygulama açıkken) erişim gerekiyor."

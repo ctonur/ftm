@@ -14,7 +14,7 @@ Classes used everywhere: **PASS** (verified by a test, scan or measurement run i
 | Is the repository ready for Phase 7 (notifications)? | **Technically yes**, provided decisions 1–3 of [phase-7-readiness §6](../notifications/phase-7-readiness.md) are made first (push via FCM/APNs acceptable at all; credentials; content policy). See §8. |
 | Has Phase 7 been started? | **No.** It starts only on explicit approval. |
 
-**Premise mismatch the user should know about:** the task says *"Phases 1–6 have already been implemented"*. **The repository contains Phases 1–5.** There is no Phase 6 (no FastAPI/AI service code, no Phase-6 documentation or test report; `services/ai-service`, `services/media-service` and `apps/admin-web` contain only a README) and no git history (no commit exists). The review assessed what is present; every requirement that assumed the AI service is classified as a design constraint, not a verified property.
+**Premise mismatch the user should know about:** the task says *"Phases 1–6 have already been implemented"*. **The repository contains Phases 1–5.** There is no Phase 6 (no FastAPI/AI service code, no Phase-6 documentation or test report; `services/ai-service`, `services/media-service` and `apps/admin-web` contain only a README) and no git history (no commit exists). The review assessed what is present; every requirement that assumed the AI service is classified as a design constraint, not a verified property. *(Numaralandırma notu, TG-0028: burada "Phase 6" o günkü görev metnindeki AI servisi fazıdır. Güncel planda Faz 6 = GPS, tarih ve zaman, bkz. [phase-6-gps-time](../phases/phase-6-gps-time.md). AI ilk dilimi TG-0027.)*
 
 ## 2. Method
 

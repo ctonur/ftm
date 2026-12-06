@@ -1,0 +1,182 @@
+{
+  "overlay": "1.0.0",
+  "info": {
+    "title": "Faz 6 (GPS, tarih, zaman) taslak API değişikliği",
+    "version": "0.1.0-draft"
+  },
+  "extends": "../openapi.json",
+  "x-status": "draft",
+  "x-ticket": "TG-0028",
+  "x-implemented-by": ["TG-0029", "TG-0031"],
+  "x-base-api-version": "0.6.0",
+  "x-api-version-policy": "Bu taslak info.version alanını değiştirmez. Sürüm artışı ve snapshot yenilemesi kodla birlikte, uygulayan ticket'ta yapılır (docs/api/drafts/README.md).",
+  "x-breaking": false,
+  "x-field-dictionary": "docs/location/gps-and-time.md#6-alan-sözlüğü-faz-6-tg-0028",
+  "actions": [
+    {
+      "description": "Yeni şema: manuel konum düzeltmesinde cihazın o anki GPS noktası. Sadece mesafe hesabı için kullanılır, saklanmaz, loglanmaz, yanıtta dönmez (Karar 5).",
+      "target": "$.components.schemas",
+      "update": {
+        "DeviceFixInputDto": {
+          "type": "object",
+          "description": "Device GPS fix at the moment the citizen corrected the location manually. Used ONLY to compute deviceFixDistanceM in the same request; never stored, logged or returned.",
+          "properties": {
+            "latitude": { "type": "number", "minimum": -90, "maximum": 90, "example": 41.0085 },
+            "longitude": { "type": "number", "minimum": -180, "maximum": 180, "example": 28.9779 }
+          },
+          "required": ["latitude", "longitude"],
+          "example": { "latitude": 41.0085, "longitude": 28.9779 }
+        }
+      }
+    },
+    {
+      "description": "Konum girdisi: izin durumu, izin hassasiyeti, fix türü (TG-0034), manuel düzeltmede cihaz noktası.",
+      "target": "$.components.schemas.LocationInputDto.properties",
+      "update": {
+        "permissionStatus": {
+          "type": "string",
+          "enum": ["granted", "denied", "undetermined"],
+          "example": "granted",
+          "description": "Foreground location permission when the location was captured or chosen (client claim). With source=device_gps only 'granted' is accepted (400 VALIDATION_FAILED otherwise). Omitted = not reported."
+        },
+        "permissionAccuracy": {
+          "type": "string",
+          "enum": ["precise", "approximate", "unknown"],
+          "example": "precise",
+          "description": "Accuracy authorization (iOS full/reduced, Android fine/coarse; anything else = unknown). Must be omitted or 'unknown' unless permissionStatus=granted. Omitted = not reported."
+        },
+        "fixKind": {
+          "type": "string",
+          "enum": ["fresh", "last_known"],
+          "example": "fresh",
+          "description": "How the device fix was obtained: a new fix or the OS last-known position. Only allowed with source=device_gps. Omitted = not reported."
+        },
+        "deviceFix": {
+          "$ref": "#/components/schemas/DeviceFixInputDto"
+        }
+      }
+    },
+    {
+      "description": "Konum yanıtı: yeni alanlar (hepsi null olabilir). deviceFix noktası dönmez, sadece sunucunun hesapladığı mesafe döner.",
+      "target": "$.components.schemas.LocationResponseDto.properties",
+      "update": {
+        "permissionStatus": {
+          "type": "string",
+          "nullable": true,
+          "enum": ["granted", "denied", "undetermined"],
+          "description": "Client-reported permission state; null = not reported."
+        },
+        "permissionAccuracy": {
+          "type": "string",
+          "nullable": true,
+          "enum": ["precise", "approximate", "unknown"],
+          "description": "Client-reported accuracy authorization; null = not reported."
+        },
+        "fixKind": {
+          "type": "string",
+          "nullable": true,
+          "enum": ["fresh", "last_known"],
+          "description": "Client-reported fix kind (device_gps only); null = not reported or not applicable."
+        },
+        "deviceFixDistanceM": {
+          "type": "integer",
+          "nullable": true,
+          "minimum": 0,
+          "example": 37,
+          "description": "Computed by the SERVER (ST_Distance, metres, rounded) between the manual point and the device fix sent with it. Only for source=manual with deviceFix; null otherwise. The device point itself is not stored."
+        }
+      }
+    },
+    {
+      "description": "Rapor oluşturma: cihaz saat dilimi (IANA). PATCH ile değiştirilmez.",
+      "target": "$.components.schemas.CreateReportDto.properties",
+      "update": {
+        "deviceTimezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$",
+          "example": "Europe/Istanbul",
+          "description": "IANA time zone of the device when the report was sent (client claim). Validated by the server's Intl time zone data (400 VALIDATION_FAILED if unknown). Supplementary only: the UTC offset in incidentAt stays the primary record and is never recomputed from this value."
+        }
+      }
+    },
+    {
+      "description": "Rapor detay yanıtı (liste özeti değişmez): saat dilimi, saat kayması, okuma anında türetilen zaman uyarıları.",
+      "target": "$.components.schemas.ReportResponseDto.properties",
+      "update": {
+        "deviceTimezone": {
+          "type": "string",
+          "nullable": true,
+          "example": "Europe/Istanbul",
+          "description": "IANA time zone as sent by the client; null = not reported."
+        },
+        "clockSkewSec": {
+          "type": "integer",
+          "nullable": true,
+          "example": 4,
+          "description": "Measured by the SERVER once, when the draft was created: X-Client-Time minus server receipt time, seconds (positive = device clock ahead). Includes network latency. Not changed by idempotent replays, PATCH or submit. null = header not sent."
+        },
+        "timeWarnings": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["clock_skew", "timezone_offset_mismatch"] },
+          "example": [],
+          "description": "Derived at read time, not stored. clock_skew: |clockSkewSec| above the configured threshold. timezone_offset_mismatch: the offset of deviceTimezone at incidentAt differs from incidentUtcOffsetMinutes. Hints for reviewers, never a verdict. Always present (may be empty); clients must ignore unknown values."
+        }
+      }
+    },
+    {
+      "description": "Kanıt yanıtı: sunucunun dosyanın kendisinden okuduğu çekim zamanı (EXIF / QuickTime).",
+      "target": "$.components.schemas.EvidenceResponseDto.properties",
+      "update": {
+        "metadataCapturedAt": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true,
+          "description": "Capture time read by the SERVER from the verified original file (EXIF DateTimeOriginal or QuickTime mvhd creation_time). What the file says, not proof. If metadataCapturedUtcOffsetMinutes is null the value was interpreted as UTC and may be a local wall-clock time."
+        },
+        "metadataCapturedUtcOffsetMinutes": {
+          "type": "integer",
+          "nullable": true,
+          "minimum": -840,
+          "maximum": 840,
+          "example": 180,
+          "description": "UTC offset in minutes from EXIF OffsetTimeOriginal; null when the file has none (always null for quicktime_mvhd)."
+        },
+        "metadataTimeSource": {
+          "type": "string",
+          "nullable": true,
+          "enum": ["exif_original", "quicktime_mvhd", "none"],
+          "description": "Where metadataCapturedAt came from. none = file inspected, no usable time. null = not inspected yet (pending, legacy row or unsupported format)."
+        }
+      }
+    },
+    {
+      "description": "Kanıt metadata girdisi: galeri kapandığı için (Karar 2, TG-0025) capturedAt açıklaması düzeltilir. Şema değişmez.",
+      "target": "$.components.schemas.EvidenceMetadataDto.properties.capturedAt",
+      "update": {
+        "description": "Capture time on the DEVICE clock when the in-app camera took the media (untrusted). The file's own EXIF/QuickTime time is read server-side (metadataCapturedAt)."
+      }
+    },
+    {
+      "description": "Yeni yeniden kullanılabilir başlık parametresi: X-Client-Time.",
+      "target": "$.components",
+      "update": {
+        "parameters": {
+          "XClientTime": {
+            "name": "X-Client-Time",
+            "in": "header",
+            "required": false,
+            "description": "Device clock at send time, ISO-8601 with offset (Z allowed). Used once to measure clockSkewSec when the draft is created. Missing = clockSkewSec null; malformed or without offset = 400 VALIDATION_FAILED. Not part of the Idempotency-Key payload comparison.",
+            "schema": { "type": "string", "maxLength": 40, "example": "2026-12-06T10:15:00.000+03:00" }
+          }
+        }
+      }
+    },
+    {
+      "description": "POST /api/v1/reports: X-Client-Time başlığı (sadece taslak oluşturmada ölçülür).",
+      "target": "$.paths['/api/v1/reports'].post.parameters",
+      "update": { "$ref": "#/components/parameters/XClientTime" }
+    }
+  ]
+}

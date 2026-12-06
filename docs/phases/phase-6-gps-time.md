@@ -2,7 +2,7 @@
 
 > **Kaynak:** Master Development Prompts, Phase 6 + hedef mimari kuralları + architect geçmiş incelemesi (2026-12-06).
 > **Ticket'lar:** TG-0025, TG-0028 … TG-0035. Faz 7'ye otomatik geçilmez.
-> **Faz numarası:** Bu dokümanda Faz 6 = GPS/zaman. Eski dokümanlarda "Phase 6 = AI servisi" geçen yerler TG-0028'de düzeltilir.
+> **Faz numarası:** Faz 6 = GPS/zaman. Eski dokümanlarda "Phase 6 = AI servisi" geçen yerler TG-0028'de düzeltildi. Hedef mimarinin yol haritası artık H0-H7 paketleriyle anılır ([ARCHITECTURE §13](../ARCHITECTURE.md#13-yol-haritası)).
 
 ## 0. Kararlar (kullanıcı onayı, 2026-12-06)
 
@@ -53,6 +53,8 @@
 10. **Migration'lar ekleyici ve geri alınabilir:** Sadece null olabilen kolonlar + CHECK. `ALTER TYPE … ADD VALUE` kullanılmaz (rollback'te geri alınamaz). Yeni değerler `VARCHAR + CHECK`. `rollbacks/<ts>.down.sql` + `verify-migration-rollback.sh`. Dağıtım sırası: önce API, sonra mobil (sunucu bilinmeyen alanları reddeder).
 
 ## 3. Alanlar (TG-0028 kesinleştirir)
+
+> **Kesinleşti (TG-0028, 2026-12-06):** Tam alan sözlüğü (DB kolonu, tip, kaynak, doğrulama ve alanlar arası kurallar): [gps-and-time §6](../location/gps-and-time.md#6-alan-sözlüğü-faz-6-tg-0028). C2PA / EXIF eşleme tablosu: [§7](../location/gps-and-time.md#7-c2pa-c2pametadata--exif--quicktime-eşleme-tablosu). API taslağı: [phase-6-gps-time.overlay.json](../api/drafts/phase-6-gps-time.overlay.json). Aşağıdaki tabloya eklenenler: `fixKind` (TG-0034), sadece girdi olan `deviceFix`, `X-Client-Time` başlığı ve okuma anında türetilen `timeWarnings`. Sözlük ile bu tablo çelişirse sözlük geçerlidir.
 
 | Tablo / DTO | Yeni alan | Tip | Kaynak |
 |---|---|---|---|

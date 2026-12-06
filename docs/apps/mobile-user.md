@@ -56,7 +56,7 @@ Giriş (Keycloak, PKCE) → KVKK rıza ekranı → Ana sayfa (raporlarım)
 |---|---|
 | Onboarding + KVKK rıza | Versiyonlu. Yeni versiyon çıkınca tekrar sorulur |
 | Raporlarım | Durum rozeti, çekerek yenileme |
-| Yakala | Kamera, süre sayacı. Galeri butonu yok. Cihaz `untrusted` ise "Bu cihazdan kanıt gönderilemez" ekranı |
+| Yakala | Kamera, süre sayacı. Galeri butonu yok (TG-0025: kod yolu kaldırıldı, `expo-image-picker` plugin'i `app.json`'dan çıkarıldı, fotoğraf kütüphanesi izni istenmez; eski sürümde galeriden eklenmiş taslak kanıtları ilk açılışta cihazdan silinir). Cihaz `untrusted` ise "Bu cihazdan kanıt gönderilemez" ekranı |
 | Rapor detayı | Kanıtlar (bulanık), harita, zaman çizelgesi |
 | AI sonucu ve onay | "Olası olay" dili kullanılır, güven çubuğu, 3 buton |
 | Bildirimler, Ayarlar | Bildirim tercihleri, hesap silme |

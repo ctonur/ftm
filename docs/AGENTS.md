@@ -149,7 +149,7 @@ Agent'lar birbiriyle **doğrudan konuşmaz**. Her agent bir görevi alır, yapar
 
 **Ne yapar:**
 1. **mobile-user:** Giriş (PKCE), KVKK rızası, kamera (galeri yok), **`capture-signer` native modülü** (donanım anahtarı, C2PA, attestation), sensör özeti, arka planda yükleme, AI sonucu ve onay ekranı, bildirimler.
-2. **mobile-admin** (Faz 6): Sahada çekim + sesli anlatım, offline kuyruk, hafif inceleme görünümü.
+2. **mobile-admin** (hedef paket H6, [ARCHITECTURE §13](ARCHITECTURE.md#13-yol-haritası). ftm Faz 6 = GPS/zaman değildir): Sahada çekim + sesli anlatım, offline kuyruk, hafif inceleme görünümü.
 3. Güvenlik: pinning, freeRASP, secure-store. Erişilebilirlik ve i18n.
 
 **Teslim ettikleri:** Uygulama + Jest ve Maestro testleri + test edilen cihaz bilgisi + rapor.
