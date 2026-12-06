@@ -10,13 +10,13 @@
 | backend-core | 3 | 0 | 0 | 0 | 0 |
 | backend-platform | 3 | 0 | 0 | 0 | 0 |
 | ai-ml | 5 | 0 | 0 | 0 | 0 |
-| mobile | 3 | 0 | 0 | 0 | 0 |
+| mobile | 4 | 0 | 0 | 0 | 0 |
 | devops | 4 | 0 | 0 | 0 | 2 |
 | security | 2 | 0 | 0 | 0 | 0 |
 | qa | 1 | 0 | 0 | 0 | 0 |
 | insan | 1 | 0 | 0 | 0 | 2 |
 
-## TODO (28)
+## TODO (29)
 
 | ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
 |---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@
 | [TG-0025](TG-0025.md) | P1 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | TG-0022 | bekliyor | - |
 | [TG-0026](TG-0026.md) | P1 | backend-platform | PUT .../evidence/{id}/content (API üzerinden yükleme) prod'da kapalı, sadece lokal geliştirmede açık | TG-0022 | bekliyor | - |
 | [TG-0031](TG-0031.md) | P1 | backend-platform | Faz 6: kanıt dosyası oluşturma zamanı (EXIF/QuickTime), serverReceivedAt, log redaction'da koordinat maskesi | TG-0028 | bekliyor | - |
+| [TG-0034](TG-0034.md) | P1 | mobile | Mobil: konum kaynağı her durumda 'device_gps' gönderiliyor (son bilinen konuma düşüldüğünde bile) | - | evet | - |
 | [TG-0013](TG-0013.md) | P2 | devops | .mcp.json sürümlerini ve MCP Docker imajlarını pinle | - | evet | - |
 | [TG-0017](TG-0017.md) | P2 | ai-ml | ALPR referans projesinden desenleri uygula: çok kareli plaka oylama, plateSource (real/unreadable), fast-alpr lisans kontrolü | - | evet | - |
 | [TG-0021](TG-0021.md) | P2 | devops | scripts/gpu-on-demand.sh: GPU Droplet aç (snapshot+volume) → işle → destroy, unutulan GPU alarmı | - | evet | - |
