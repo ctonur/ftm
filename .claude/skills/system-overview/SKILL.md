@@ -16,6 +16,8 @@ Vatandaş, telefonundaki uygulamayla trafik olayının (yaya geçidinde araç, e
 
 ## Değişmez ilkeler
 
+0. **Hiçbir veri bilgisayardan dışarı çıkmaz.** Web araması yok, uzak MCP yok, harici API yok. Doğrulamayı yerel kaynaklarla yap (node_modules, kurulu paketler, repodaki dokümanlar). İnternet gerekiyorsa dur ve insana sor.
+
 1. AI karar vermez, öneri sunar. "İhlal / ceza" dili yasak.
 2. Kanıt sadece uygulama içi kamerayla, donanım anahtarıyla imzalı (C2PA) ve attestation'lı gelir. Galeri yok. Her kanıtın bütünlük seviyesi var: A / B / C.
 3. Kullanıcı onayı zayıf etikettir, eğitime ancak admin onayıyla girer.

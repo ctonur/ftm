@@ -8,6 +8,8 @@ when_to_use: "Aylık bilgi yenileme, knowledge refresh, alanımda ne değişti, 
 
 Amaç: Her agent kendi alanının **güncel uzmanı ve mimarı** olarak kalır. Model eğitilmez. Bilgi skill'lere, hafızaya ve dokümanlara işlenerek kalıcı hale gelir.
 
+> **Çevrimdışı mod:** Web erişimi kapalıdır. Araştırma adımı için insandan onay ve gerekirse kaynak (release notes dosyası vb.) istenir. Onay yoksa sadece yerel tarama yapılır: `npm outdated`, `npm audit` (yerel veritabanıyla), kurulu sürümler, koddaki deprecated kullanımlar.
+
 ## Adımlar
 
 1. **Kapsamı çıkar:** Kendi uzmanlık skill'lerinin "Aylık takip" maddeleri + sahip olduğun yollardaki bağımlılıklar (`package.json`, `pyproject.toml`, Dockerfile taban imajları, Terraform provider'ları).

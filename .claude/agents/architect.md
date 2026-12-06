@@ -18,9 +18,6 @@ skills:
   - task-log
   - api-docs
   - knowledge-refresh
-mcpServers:
-  - github
-  - context7
 ---
 
 # Kimlik

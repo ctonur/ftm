@@ -24,6 +24,8 @@ Sahiplik `.claude/ownership.json` dosyasında tanımlıdır ve **hook ile zorlan
 
 ## Altın kurallar
 
+0. **Hiçbir veri bilgisayardan dışarı çıkmaz** (kullanıcı kararı, 2026-12-06). Web arama/erişim kapalı, uzak MCP sunucuları kaldırıldı, telemetri kapalı. Paket kurulumu, model indirme, `docker pull` ve `git push` insan onayı ister. Uygulamanın kendisi de dışarı bağlanmaz (container'larda outbound internet yok, harita tile'ları yerelden). **Tek istisna:** Claude Code'un model çağrıları (konuşma ve okunan dosyalar Anthropic'e gider, kapatılamaz).
+
 1. **Sözleşme önce.** Endpoint ve event'ler önce `packages/contracts/` altında tanımlanır (architect), sonra kodlanır. Skill: `api-contract`.
 2. **Servis başka servisin DB'sine bağlanmaz.** Veri event ile veya `/internal/*` API ile alınır. Yeni senkron çağrı → önce `docs/SERVICE-MAP.md`.
 3. **Event yayını sadece outbox ile, tüketiciler idempotent.**

@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | architect | 6 | 0 | 0 | 0 | 1 |
 | backend-core | 3 | 0 | 0 | 0 | 0 |
-| backend-platform | 3 | 0 | 0 | 0 | 0 |
+| backend-platform | 4 | 0 | 0 | 0 | 0 |
 | ai-ml | 5 | 0 | 0 | 0 | 0 |
 | mobile | 4 | 0 | 0 | 0 | 0 |
 | devops | 4 | 0 | 0 | 0 | 2 |
@@ -16,7 +16,7 @@
 | qa | 1 | 0 | 0 | 0 | 0 |
 | insan | 1 | 0 | 0 | 0 | 2 |
 
-## TODO (29)
+## TODO (30)
 
 | ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
 |---|---|---|---|---|---|---|
@@ -24,11 +24,12 @@
 | [TG-0008](TG-0008.md) | P0 | backend-platform | packages/nest-common v0.1: JWT guard, problem+json, outbox, rabbit, pino, otel | TG-0005 | evet | - |
 | [TG-0022](TG-0022.md) | P0 | architect | ADR uzlaştırma: ftm ADR 0001-0014 ↔ hedef mimari (adım adım ayrıştırma, galeri kaldırma, API üzerinden yükleme, durum eşlemesi, MinIO riski) | - | evet | - |
 | [TG-0023](TG-0023.md) | P0 | backend-core | Durum makinesine AWAITING_USER_CONFIRMATION, NO_EVENT_FOUND, VERIFIED ekle (APPROVED_FOR_REVIEW eşlemesi, migration + rollback) | TG-0022 | bekliyor | - |
+| [TG-0025](TG-0025.md) | P0 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | TG-0022 | bekliyor | - |
 | [TG-0027](TG-0027.md) | P0 | ai-ml | İlk AI dilimi: ai-service iskeleti (FastAPI, RF-DETR hazır model + kural motoru, CPU) + compose'a ekleme | - | evet | - |
-| [TG-0028](TG-0028.md) | P0 | architect | Faz 6: konum/zaman alan sözleşmesi (OpenAPI + alan sözlüğü, C2PA uyumlu adlar), gps-and-time.md güncelle | - | evet | - |
-| [TG-0029](TG-0029.md) | P0 | backend-core | Faz 6: Prisma migration + rollback (altitude, heading, permissionStatus, deviceTimezone, deviceCapturedAt, fileCreatedAt, serverReceivedAt, clockSkewSec) + ST_DWithin sorgusu | TG-0028 | bekliyor | - |
-| [TG-0030](TG-0030.md) | P0 | mobile | Faz 6 mobil: izin akışı, doğruluk uyarısı, GPS yok, harita önizleme (MapProvider + MapLibre), manuel düzeltme, saat dilimi yakalama | TG-0028 | bekliyor | - |
-| [TG-0032](TG-0032.md) | P0 | qa | Faz 6 test matrisi: API integration + mobil + PostGIS (DST, saat dilimleri, saat kayması, geçersiz koordinat) | TG-0029, TG-0030, TG-0031 | bekliyor | - |
+| [TG-0028](TG-0028.md) | P0 | architect | Faz 6: alan sözlüğü + C2PA/EXIF eşleme tablosu, OpenAPI snapshot + taslak delta, eski dokümanlarda faz numarası düzeltme | - | evet | - |
+| [TG-0029](TG-0029.md) | P0 | backend-core | Faz 6: migration + rollback (permissionStatus/Accuracy, deviceFixDistanceM, deviceTimezone, clockSkewSec, evidence metadata zaman kolonları), DTO, X-Client-Time, ST_DWithin repository | TG-0028 | bekliyor | - |
+| [TG-0030](TG-0030.md) | P0 | mobile | Faz 6 mobil: izin + hassasiyet, IANA saat dilimi, harita (MapProvider + yerel tile), manuel düzeltme, X-Client-Time, TG-0034 dahil | TG-0028, TG-0029, TG-0025 | bekliyor | - |
+| [TG-0032](TG-0032.md) | P0 | qa | Faz 6 test matrisi: API integration + mobil + PostGIS (DST, saat dilimleri, saat kayması, geçersiz koordinat) | TG-0029, TG-0030, TG-0031, TG-0035 | bekliyor | - |
 | [TG-0004](TG-0004.md) | P1 | insan | Claude Code yeniden başlat: workspace trust, MCP onayları, Hugging Face girişi | - | evet | - |
 | [TG-0009](TG-0009.md) | P1 | ai-ml | packages/py-common v0.1: auth, outbox, consumer, structlog, otel (Python) | TG-0005 | evet | - |
 | [TG-0010](TG-0010.md) | P1 | devops | CI: reusable workflow'lar, SonarQube, gitleaks/Semgrep/Trivy/Checkov | TG-0003, TG-0005 | evet | - |
@@ -40,14 +41,14 @@
 | [TG-0019](TG-0019.md) | P1 | architect | Olay sözlüğü v0.1'i kesinleştir ve hukukçuya doğrulat (4 kategori, sebep etiketleri) | - | evet | - |
 | [TG-0020](TG-0020.md) | P1 | ai-ml | Faz 1 eğitim verisi planı: CROSSWALK_OBSTRUCTION + DISABLED_PARKING için toplama ve etiketleme (CVAT, altın set ≥200) | - | evet | - |
 | [TG-0024](TG-0024.md) | P1 | backend-core | POST /api/v1/reports/{id}/feedback (confirm/reject/correct) + timeline | TG-0023 | bekliyor | - |
-| [TG-0025](TG-0025.md) | P1 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | TG-0022 | bekliyor | - |
 | [TG-0026](TG-0026.md) | P1 | backend-platform | PUT .../evidence/{id}/content (API üzerinden yükleme) prod'da kapalı, sadece lokal geliştirmede açık | TG-0022 | bekliyor | - |
-| [TG-0031](TG-0031.md) | P1 | backend-platform | Faz 6: kanıt dosyası oluşturma zamanı (EXIF/QuickTime), serverReceivedAt, log redaction'da koordinat maskesi | TG-0028 | bekliyor | - |
+| [TG-0031](TG-0031.md) | P1 | backend-platform | Faz 6: sunucuda dosya metadata zamanı (EXIF/QuickTime), log redaction (koordinat + tg_point hata mesajı) | TG-0029, TG-0025 | bekliyor | - |
+| [TG-0033](TG-0033.md) | P1 | devops | Faz 6: yerel harita tile sunucusu (compose, PMTiles/MBTiles), dış tile sunucusuna istek yok | - | evet | - |
 | [TG-0034](TG-0034.md) | P1 | mobile | Mobil: konum kaynağı her durumda 'device_gps' gönderiliyor (son bilinen konuma düşüldüğünde bile) | - | evet | - |
+| [TG-0035](TG-0035.md) | P1 | backend-platform | Orijinal kanıt indirmede gerekçe zorunlu + audit (karar 7) | - | evet | - |
 | [TG-0013](TG-0013.md) | P2 | devops | .mcp.json sürümlerini ve MCP Docker imajlarını pinle | - | evet | - |
 | [TG-0017](TG-0017.md) | P2 | ai-ml | ALPR referans projesinden desenleri uygula: çok kareli plaka oylama, plateSource (real/unreadable), fast-alpr lisans kontrolü | - | evet | - |
 | [TG-0021](TG-0021.md) | P2 | devops | scripts/gpu-on-demand.sh: GPU Droplet aç (snapshot+volume) → işle → destroy, unutulan GPU alarmı | - | evet | - |
-| [TG-0033](TG-0033.md) | P2 | devops | Faz 6: harita tile stratejisi (geliştirme: OSM, prod: self-host veya sağlayıcı) risk/maliyet notu | - | evet | - |
 | [TG-0018](TG-0018.md) | P3 | ai-ml | Kural motoruna line_crossing (çizgi geçişi + yön) koşulu ve 'emniyet şeridi ihlali' olay tipi taslağı | - | evet | - |
 
 ## DOING (0)

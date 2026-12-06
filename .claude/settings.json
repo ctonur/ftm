@@ -36,7 +36,14 @@
       "Read(./.env)",
       "Read(./**/.env)",
       "Read(./**/*.pem)",
-      "Read(./**/*.key)"
+      "Read(./**/*.key)",
+      "WebSearch",
+      "WebFetch",
+      "mcp__context7",
+      "mcp__github",
+      "mcp__huggingface",
+      "mcp__playwright",
+      "mcp__chrome-devtools"
     ],
     "ask": [
       "Bash(git push*)",
@@ -51,7 +58,18 @@
       "Bash(hf endpoints*)",
       "Bash(hf auth login*)",
       "Bash(scripts/tickets.py sync-github --apply*)",
-      "Bash(python3 scripts/tickets.py sync-github --apply*)"
+      "Bash(python3 scripts/tickets.py sync-github --apply*)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
+      "Bash(npx *)",
+      "Bash(brew install*)",
+      "Bash(uv tool install*)",
+      "Bash(uv add*)",
+      "Bash(pip install*)",
+      "Bash(hf download*)",
+      "Bash(docker pull*)",
+      "Bash(curl http*)",
+      "Bash(wget *)"
     ]
   },
   "hooks": {
@@ -127,8 +145,8 @@
   },
   "enabledPlugins": {
     "modern-web-guidance@googlechrome": true,
-    "expo@expo-plugins": true,
-    "postgres-best-practices@supabase-agent-skills": true,
+    "expo@expo-plugins": false,
+    "postgres-best-practices@supabase-agent-skills": false,
     "differential-review@trailofbits": true,
     "insecure-defaults@trailofbits": true,
     "sharp-edges@trailofbits": true,
@@ -142,6 +160,15 @@
     "property-based-testing@trailofbits": true,
     "testing-handbook-skills@trailofbits": true,
     "modern-python@trailofbits": true,
-    "hf-cli@huggingface-skills": true
+    "hf-cli@huggingface-skills": false
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "HF_HUB_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "NEXT_TELEMETRY_DISABLED": "1",
+    "EXPO_NO_TELEMETRY": "1"
   }
 }

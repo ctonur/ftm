@@ -2,6 +2,10 @@
 
 > Projenin bütün bilgisi bu repodadır. Sohbet geçmişine bağlı hiçbir şey yoktur. Yeni bir hesap veya makine aşağıdaki adımlarla aynı noktadan devam eder.
 
+## 0. Çevrimdışı kural (2026-12-06)
+
+**Hiçbir veri bilgisayardan dışarı çıkmaz.** Uzak MCP sunucuları (context7, github, huggingface) ve internete erişen MCP'ler (playwright, chrome-devtools) kaldırıldı. Uzak MCP içeren plugin'ler (expo, postgres-best-practices, hf-cli) kapatıldı, skill'leri `.claude/skills/` altına yerel kopya olarak alındı. WebSearch ve WebFetch yasak. Telemetri kapalı (`.claude/settings.json` → `env`). Paket kurulumu, model indirme, `docker pull` ve `git push` onay ister. **Tek istisna:** Claude Code'un model çağrıları.
+
 ## 1. Repoda olan (taşınması gereken tek şey bu klasör)
 
 | Ne | Yer |
@@ -34,10 +38,9 @@ claude                                   # workspace trust → "Trust" (hook'lar
 
 # Plugin marketplace'leri (kullanıcı ayarına yazılır)
 claude plugin marketplace add GoogleChrome/modern-web-guidance
-claude plugin marketplace add expo/skills
-claude plugin marketplace add supabase/agent-skills
+# expo ve supabase plugin'leri KAPALI (uzak MCP içeriyor), skill'leri yerel kopya olarak repoda
 claude plugin marketplace add trailofbits/skills
-claude plugin marketplace add huggingface/skills
+# huggingface hf-cli plugin'i KAPALI (Hub'a bağlanır)
 # Plugin'ler proje ayarında zaten etkin (.claude/settings.json → enabledPlugins). Eksikse:
 claude plugin list
 
@@ -60,6 +63,7 @@ npm test
 - **Modeller:** Fable kullanılmaz (pahalı). architect, ai-ml, security → opus. Diğer agent'lar → sonnet. Daha pahalı bir modele geçiş önerilecekse fiyat farkıyla önerilir, karar kullanıcınındır.
 - **Hassas bilgi:** Ödeme ve fatura bilgisi, kart, IBAN, TC kimlik no, secret ve kişisel veri, kullanıcı onayı olmadan hiçbir dış servise gönderilmez (`sensitive_guard` hook'u).
 - **Ortam:** Önce kullanıcının makinesinde geliştirici ortamı. Kubernetes yok. Bulut (DigitalOcean + Cloudflare) sonra.
+- **Veri:** Hiçbir veri bilgisayardan dışarı çıkmaz (bkz. §0).
 - **Dil:** Kullanıcıyla Türkçe. Kod, commit ve log İngilizce.
 - **Maliyet:** Test aşamasında 7/24 GPU yok. GPU sadece gerektiğinde açılır ve kapatılır.
 

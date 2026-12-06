@@ -18,6 +18,7 @@
 
 | Tarih | Ne | Ayrıntı |
 |---|---|---|
+| 2026-12-06 | **Çevrimdışı kural:** hiçbir veri dışarı çıkmaz (uzak MCP'ler ve plugin MCP'leri kapalı, web yasak, telemetri kapalı). Faz 6 planı architect geçmiş incelemesine ve 7 karara göre düzeltildi | `CLAUDE.md` kural 0, `docs/phases/phase-6-gps-time.md` |
 | 2026-12-06 | **ftm ile birleştirme:** agent'lar, skill'ler, hook'lar, dokümanlar ftm'e taşındı. Sahiplik haritası monolit modüllerine uyarlandı. ftm ilk commit (`092b431`) | `.claude/ownership.json`, `docs/HANDOFF.md` |
 | 2026-12-06 | Bakış açısı skill'leri (UX, güvenlik, risk/maliyet), hassas bilgi koruma hook'u, model seçimi (opus/sonnet) | `docs/AGENTS.md` §5, `.claude/hooks/sensitive_guard.py` |
 | 2026-12-05 | Ticket sistemi, doküman zorunluluğu (doc_guard), OpenAPI → markdown üreticisi | `docs/tickets/`, `.claude/skills/api-docs` |
