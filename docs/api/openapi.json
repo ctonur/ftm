@@ -1,0 +1,2917 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/me": {
+      "get": {
+        "operationId": "MeController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Current user profile (provisioned from the identity provider on first call)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_check_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness: API + database + PostGIS + evidence storage",
+        "tags": [
+          "health"
+        ],
+        "x-access": "public",
+        "x-rate-limit": "none"
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Liveness: process is running (no dependency checks)",
+        "tags": [
+          "health"
+        ],
+        "x-access": "public",
+        "x-rate-limit": "none"
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "operationId": "ReportsController_list_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "1-based page number",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "submitted",
+                "processing",
+                "under_review",
+                "approved_for_review",
+                "rejected",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "illegal_parking",
+              "type": "string"
+            }
+          },
+          {
+            "name": "reporterId",
+            "required": false,
+            "in": "query",
+            "description": "Reviewers only: filter by reporter",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "incidentAt"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List reports (citizens: own reports; reviewers: all)",
+        "tags": [
+          "reports"
+        ],
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      },
+      "post": {
+        "description": "Send the same `Idempotency-Key` (UUID) when retrying: the existing report is returned (200) instead of a duplicate. Then upload each evidence file (POST …/evidence/{id}/uploads → PUT to the presigned URL → POST …/complete) and finally POST …/submit.",
+        "operationId": "ReportsController_create_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated UUID, one per logical report",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replay of an earlier request with the same Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Draft created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency-Key reused for a different report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Step 1 – create a DRAFT report with evidence metadata (idempotent)",
+        "tags": [
+          "reports"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}": {
+      "get": {
+        "operationId": "ReportsController_get_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a report by id",
+        "tags": [
+          "reports"
+        ],
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      },
+      "delete": {
+        "operationId": "ReportsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a DRAFT (submitted reports cannot be deleted)",
+        "tags": [
+          "reports"
+        ],
+        "x-roles": [
+          "CITIZEN"
+        ]
+      },
+      "patch": {
+        "operationId": "ReportsController_update_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version conflict (optimistic locking)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid status transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update report content (reporter) or status (per transition rules)",
+        "tags": [
+          "reports"
+        ],
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/submit": {
+      "post": {
+        "description": "Requires all evidence uploaded and verified. Returns the report with its tracking code. Repeated calls return the same result.",
+        "operationId": "ReportsController_submit_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Evidence missing or not uploaded (EVIDENCE_INCOMPLETE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Step 3 – confirm the report (DRAFT → SUBMITTED, idempotent)",
+        "tags": [
+          "reports"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence": {
+      "get": {
+        "description": "Reporter, or reviewers/admins for submitted reports (never for other people's drafts). Metadata only – use download-url for the bytes.",
+        "operationId": "EvidenceController_list_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the evidence of a report",
+        "tags": [
+          "evidence"
+        ],
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      },
+      "post": {
+        "operationId": "EvidenceController_add_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceMetadataDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Same file already attached (DUPLICATE_EVIDENCE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Report is not a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an evidence item (metadata) to a draft",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}": {
+      "get": {
+        "operationId": "EvidenceController_getOne_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get one evidence item (metadata, verification state, server-measured media properties)",
+        "tags": [
+          "evidence"
+        ],
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      },
+      "delete": {
+        "operationId": "EvidenceController_remove_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an evidence item from a draft (stored and staged bytes are discarded)",
+        "tags": [
+          "evidence"
+        ],
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/uploads": {
+      "post": {
+        "description": "Returns a controlled upload reference and short-lived presigned PUT URL(s) for the storage gateway. Files larger than the part size use multipart: PUT each part to its URL, then POST completePath. A new authorization supersedes earlier ones.",
+        "operationId": "EvidenceController_authorize_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already uploaded (EVIDENCE_ALREADY_UPLOADED) or verification running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts (UPLOAD_LIMIT_REACHED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request an upload authorization (presigned direct upload to object storage)",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/uploads/{uploadId}": {
+      "get": {
+        "operationId": "EvidenceController_getUpload_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload state for resuming: stored parts and fresh URLs for the missing parts",
+        "tags": [
+          "evidence"
+        ],
+        "x-roles": [
+          "CITIZEN"
+        ]
+      },
+      "delete": {
+        "operationId": "EvidenceController_abort_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Abort an upload (staged bytes and multipart parts are discarded)",
+        "tags": [
+          "evidence"
+        ],
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/uploads/{uploadId}/complete": {
+      "post": {
+        "description": "Idempotent – completing again returns the verified evidence.",
+        "operationId": "EvidenceController_complete_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Verification already running / file changed during verification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Upload expired or no longer active – request a new authorization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "UPLOAD_INCOMPLETE, EVIDENCE_INTEGRITY_FAILED, EVIDENCE_TYPE_MISMATCH, EVIDENCE_DURATION_EXCEEDED, EVIDENCE_UNREADABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Finish an upload: the server verifies size, SHA-256, file type and video duration, then records the evidence",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/content": {
+      "put": {
+        "description": "For clients that cannot reach the storage gateway. Raw body, Content-Type = declared mimeType, Content-Length = declared size. Same verification as the direct upload; the file is stored unchanged (EXIF preserved).",
+        "operationId": "EvidenceController_proxyUpload_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/heic": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/heif": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "video/quicktime": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Verification failed, or report no longer a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fallback: upload the ORIGINAL bytes through the API (idempotent)",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/download-url": {
+      "get": {
+        "description": "Reporter, or reviewers/admins for submitted reports. The URL is pinned to the verified object version.",
+        "operationId": "EvidenceController_downloadUrl_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not uploaded yet (EVIDENCE_NOT_AVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived download URL for the verified ORIGINAL (audited)",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      }
+    },
+    "/api/v1/reports/{reportId}/evidence/{evidenceId}/thumbnail-url": {
+      "get": {
+        "operationId": "EvidenceController_thumbnailUrl_v1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report/evidence/upload not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Short-lived URL for the derived thumbnail (metadata stripped), if one exists",
+        "tags": [
+          "evidence"
+        ],
+        "x-rate-limit": "write",
+        "x-roles": [
+          "CITIZEN",
+          "REVIEWER",
+          "ADMIN"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CategoriesController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active violation categories with their evidence rules (public, no personal data)",
+        "tags": [
+          "reports"
+        ],
+        "x-access": "public"
+      }
+    }
+  },
+  "info": {
+    "title": "Trafik Gözü API",
+    "description": "Citizen traffic-violation reporting API. All responses use the `{ data, meta }` / `{ error, meta }` envelope and carry an `X-Correlation-Id` header. Authentication: OIDC bearer access tokens from Keycloak (ADR-0009). AI output is advisory only; no endpoint issues fines (ADR-0005).",
+    "version": "0.6.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": ""
+    },
+    {
+      "name": "auth",
+      "description": ""
+    },
+    {
+      "name": "reports",
+      "description": ""
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Keycloak access token (realm trafik-gozu)"
+      }
+    },
+    "schemas": {
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "vatandas@trafikgozu.local"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Demo Vatandaş"
+          },
+          "roles": {
+            "type": "array",
+            "description": "Roles from the current access token",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CITIZEN",
+                "REVIEWER",
+                "ADMIN"
+              ]
+            }
+          },
+          "identityProvider": {
+            "type": "string",
+            "nullable": true,
+            "example": "google",
+            "description": "null = local account"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "roles",
+          "emailVerified"
+        ]
+      },
+      "ResponseMeta": {
+        "type": "object",
+        "properties": {
+          "correlationId": {
+            "type": "string",
+            "example": "6f1c2c1e-6c0b-4c8e-9a1a-1f0a9f2b7c11"
+          }
+        },
+        "required": [
+          "correlationId"
+        ]
+      },
+      "MeEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MeDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "category"
+          },
+          "message": {
+            "type": "string",
+            "example": "category must be one of the following values: …"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_FAILED"
+          },
+          "message": {
+            "type": "string",
+            "example": "Request validation failed."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "error",
+          "meta"
+        ]
+      },
+      "HealthCheckDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "up",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "latencyMs": {
+            "type": "number",
+            "example": 4
+          },
+          "version": {
+            "type": "string",
+            "example": "3.7.0"
+          }
+        },
+        "required": [
+          "status",
+          "latencyMs"
+        ]
+      },
+      "HealthChecksDto": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "$ref": "#/components/schemas/HealthCheckDto"
+          },
+          "postgis": {
+            "$ref": "#/components/schemas/HealthCheckDto"
+          },
+          "storage": {
+            "description": "Evidence object storage (bucket reachable)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HealthCheckDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "database",
+          "postgis",
+          "storage"
+        ]
+      },
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "example": "0.2.0"
+          },
+          "uptimeSeconds": {
+            "type": "number",
+            "example": 152.3
+          },
+          "checks": {
+            "$ref": "#/components/schemas/HealthChecksDto"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "uptimeSeconds",
+          "checks"
+        ]
+      },
+      "HealthEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ReportSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackingCode": {
+            "type": "string",
+            "example": "TG-2026-000123"
+          },
+          "category": {
+            "type": "string",
+            "example": "illegal_parking"
+          },
+          "categoryLabel": {
+            "type": "string",
+            "example": "Yanlış Park"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "processing",
+              "under_review",
+              "approved_for_review",
+              "rejected",
+              "closed"
+            ]
+          },
+          "incidentAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the citizen says it happened (UTC instant, client-reported)"
+          },
+          "incidentUtcOffsetMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 180,
+            "description": "UTC offset in minutes of the incident time as the client sent it (+03:00 = 180); null = not recorded"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null while draft"
+          },
+          "locationLabel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Fatih, İstanbul"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "trackingCode",
+          "category",
+          "categoryLabel",
+          "status",
+          "incidentAt",
+          "version"
+        ]
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "properties": {
+          "correlationId": {
+            "type": "string",
+            "example": "6f1c2c1e-6c0b-4c8e-9a1a-1f0a9f2b7c11"
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "totalItems": {
+            "type": "number",
+            "example": 57
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "correlationId",
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ]
+      },
+      "ReportListEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSummaryResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "LocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": 41.0082
+          },
+          "longitude": {
+            "type": "number",
+            "example": 28.9784
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true,
+            "example": 8.5
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "device_gps",
+              "manual",
+              "unknown"
+            ],
+            "description": "Client-reported origin. Coordinates are NOT independently verified."
+          },
+          "capturedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "GPS fix time on the DEVICE clock (untrusted)"
+          },
+          "mockProvider": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Device reported a mock-location provider (Android); null = unknown"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude",
+          "source"
+        ]
+      },
+      "EvidenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "video"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_upload",
+              "uploaded",
+              "rejected"
+            ]
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 computed on the device"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Stored bytes verified against the device hash"
+          },
+          "capturedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Capture time on the DEVICE clock (untrusted)"
+          },
+          "capturedUtcOffsetMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "UTC offset in minutes of the capture time as reported by the device"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Server receipt (verification) time"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true,
+            "description": "Pixel width measured by the server"
+          },
+          "height": {
+            "type": "number",
+            "nullable": true,
+            "description": "Pixel height measured by the server"
+          },
+          "fps": {
+            "type": "number",
+            "nullable": true,
+            "description": "Video frame rate measured by the server"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploadPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "API-proxied PUT target (fallback) while pending"
+          },
+          "uploadsPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "POST here to get a presigned direct-upload authorization while pending"
+          },
+          "originalFilename": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "Video length measured by the server (seconds)"
+          },
+          "processingStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "ready",
+              "failed"
+            ],
+            "description": "Derived-preview processing of verified evidence"
+          },
+          "thumbnailAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "mimeType",
+          "sizeBytes",
+          "sha256",
+          "verified",
+          "createdAt",
+          "processingStatus",
+          "thumbnailAvailable"
+        ]
+      },
+      "StatusHistoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "fromStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "processing",
+              "under_review",
+              "approved_for_review",
+              "rejected",
+              "closed"
+            ],
+            "nullable": true
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "processing",
+              "under_review",
+              "approved_for_review",
+              "rejected",
+              "closed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "toStatus",
+          "createdAt"
+        ]
+      },
+      "ReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackingCode": {
+            "type": "string",
+            "example": "TG-2026-000123"
+          },
+          "category": {
+            "type": "string",
+            "example": "illegal_parking"
+          },
+          "categoryLabel": {
+            "type": "string",
+            "example": "Yanlış Park"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "processing",
+              "under_review",
+              "approved_for_review",
+              "rejected",
+              "closed"
+            ]
+          },
+          "incidentAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the citizen says it happened (UTC instant, client-reported)"
+          },
+          "incidentUtcOffsetMinutes": {
+            "type": "number",
+            "nullable": true,
+            "example": 180,
+            "description": "UTC offset in minutes of the incident time as the client sent it (+03:00 = 180); null = not recorded"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null while draft"
+          },
+          "locationLabel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Fatih, İstanbul"
+          },
+          "version": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocationResponseDto"
+              }
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceResponseDto"
+            }
+          },
+          "statusHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusHistoryResponseDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server receipt time of the draft"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "trackingCode",
+          "category",
+          "categoryLabel",
+          "status",
+          "incidentAt",
+          "version",
+          "evidence",
+          "statusHistory",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ReportEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReportResponseDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "LocationInputDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "example": 41.0082,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "example": 28.9784,
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracyM": {
+            "type": "number",
+            "example": 8.5,
+            "description": "Horizontal accuracy in metres"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "device_gps",
+              "manual"
+            ],
+            "description": "Where the coordinates came from. Always client-reported and NOT independently verified by the platform; omitted = unknown."
+          },
+          "capturedAt": {
+            "type": "string",
+            "example": "2026-11-14T08:14:52+03:00",
+            "description": "When the device obtained the GPS fix (device clock – untrusted). Not in the future."
+          },
+          "mockProvider": {
+            "type": "boolean",
+            "description": "The device reported a mock-location provider (Android). A flag for reviewers, not proof of anything."
+          },
+          "address": {
+            "type": "string",
+            "example": "Atatürk Cd. No:1",
+            "maxLength": 500
+          },
+          "city": {
+            "type": "string",
+            "example": "İstanbul",
+            "maxLength": 100
+          },
+          "district": {
+            "type": "string",
+            "example": "Fatih",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "EvidenceMetadataDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "video"
+            ]
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/heic",
+              "image/heif",
+              "image/webp",
+              "video/mp4",
+              "video/quicktime"
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 2481331,
+            "maximum": 524288000
+          },
+          "sha256": {
+            "type": "string",
+            "example": "a3f1…",
+            "description": "Hex SHA-256 of the original file (64 chars)"
+          },
+          "capturedAt": {
+            "type": "string",
+            "example": "2026-11-14T08:15:00+03:00",
+            "description": "From EXIF DateTimeOriginal or capture time"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "example": 12.5,
+            "description": "Video length in seconds (required for videos)"
+          },
+          "originalFilename": {
+            "type": "string",
+            "example": "IMG_2041.HEIC",
+            "maxLength": 255,
+            "description": "Device file name (informational; sanitised server-side)"
+          }
+        },
+        "required": [
+          "kind",
+          "mimeType",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "CreateReportDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "example": "illegal_parking",
+            "description": "An ENABLED code from GET /api/v1/categories"
+          },
+          "incidentAt": {
+            "type": "string",
+            "example": "2026-11-14T08:15:00+03:00",
+            "description": "ISO-8601 with offset; not in the future, max 90 days old"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationInputDto"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "example": "Kırmızı ışıkta geçti."
+          },
+          "evidence": {
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Metadata only. Per-category limits apply (minEvidence/maxEvidence/allowedMediaKinds/maxVideoSeconds).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMetadataDto"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "incidentAt",
+          "location",
+          "evidence"
+        ]
+      },
+      "UpdateReportDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Current version of the report (optimistic locking)"
+          },
+          "category": {
+            "type": "string",
+            "example": "illegal_parking"
+          },
+          "incidentAt": {
+            "type": "string",
+            "example": "2026-11-14T08:15:00+03:00"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationInputDto"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "processing",
+              "under_review",
+              "approved_for_review",
+              "rejected",
+              "closed"
+            ]
+          },
+          "statusReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Required when status = rejected"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "EvidenceListEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "EvidenceEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EvidenceResponseDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UploadPartDto": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "number"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "url": {
+            "type": "string",
+            "description": "Presigned PUT URL for this part (short-lived)"
+          }
+        },
+        "required": [
+          "partNumber",
+          "sizeBytes"
+        ]
+      },
+      "UploadAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidenceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "multipart",
+              "proxy"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "authorized",
+              "verifying",
+              "verified",
+              "failed",
+              "aborted",
+              "expired"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "PUT"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Presigned single-PUT URL (mode=single)"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "partSize": {
+            "type": "number",
+            "nullable": true
+          },
+          "partCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "parts": {
+            "description": "Parts still to upload (mode=multipart)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadPartDto"
+            }
+          },
+          "uploadedParts": {
+            "description": "Parts already stored",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadPartDto"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "urlExpiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "completePath": {
+            "type": "string"
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "uploadId",
+          "evidenceId",
+          "mode",
+          "status",
+          "method",
+          "headers",
+          "parts",
+          "uploadedParts",
+          "expiresAt",
+          "completePath"
+        ]
+      },
+      "UploadEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/UploadAuthorizationDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "DownloadDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Presigned GET URL, pinned to the verified object version"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt",
+          "mimeType",
+          "sizeBytes",
+          "sha256"
+        ]
+      },
+      "DownloadEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DownloadDto"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "CategoryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "illegal_parking"
+          },
+          "label": {
+            "type": "string",
+            "example": "Yanlış Park"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "example": "car"
+          },
+          "minEvidence": {
+            "type": "number",
+            "example": 1
+          },
+          "maxEvidence": {
+            "type": "number",
+            "example": 5
+          },
+          "allowedMediaKinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "photo",
+                "video"
+              ]
+            }
+          },
+          "maxVideoSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 60
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "minEvidence",
+          "maxEvidence",
+          "allowedMediaKinds"
+        ]
+      },
+      "CategoryListEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      }
+    }
+  }
+}

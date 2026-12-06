@@ -1,0 +1,224 @@
+{
+  "realm": "trafik-gozu",
+  "displayName": "Trafik Gözü",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(10) and notUsername and notEmail and maxLength(128)",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "tr",
+    "en"
+  ],
+  "defaultLocale": "tr",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 7776000,
+  "offlineSessionIdleTimeout": 2592000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "defaultSignatureAlgorithm": "RS256",
+  "roles": {
+    "realm": [
+      {
+        "name": "CITIZEN",
+        "description": "Vatandaş – can submit and track own reports"
+      },
+      {
+        "name": "REVIEWER",
+        "description": "İnceleme görevlisi – reviews reports and records human decisions"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Yönetici – full administrative access"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "trafik-gozu-mobile",
+      "name": "Trafik Gözü Mobile",
+      "description": "Public OIDC client for the mobile app – Authorization Code + PKCE (S256). No client secret.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "trafikgozu://*",
+        "exp://*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "trafikgozu://*##exp://*",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "use.refresh.tokens": "true",
+        "client.use.lightweight.access.token.enabled": "false"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trafik-gozu-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "trafik-gozu-dev-cli",
+      "name": "Trafik Gözü Dev/Test CLI (local only)",
+      "description": "DEVELOPMENT ONLY. Public client with the password grant so scripts and automated tests can obtain tokens without a browser. Never enable outside local dev.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "attributes": {
+        "use.refresh.tokens": "true"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trafik-gozu-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "frontchannelLogout": false
+    }
+  ],
+  "users": [
+    {
+      "username": "vatandas@trafikgozu.local",
+      "email": "vatandas@trafikgozu.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Vatandaş",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_TEST_CITIZEN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-trafik-gozu"
+      ]
+    },
+    {
+      "username": "inceleme@trafikgozu.local",
+      "email": "inceleme@trafikgozu.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "İnceleme",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_TEST_REVIEWER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-trafik-gozu",
+        "REVIEWER"
+      ]
+    },
+    {
+      "username": "yonetici@trafikgozu.local",
+      "email": "yonetici@trafikgozu.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Yönetici",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_TEST_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-trafik-gozu",
+        "ADMIN"
+      ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "trafik-gozu-mobile",
+      "roles": [
+        "CITIZEN",
+        "REVIEWER",
+        "ADMIN",
+        "offline_access"
+      ]
+    },
+    {
+      "client": "trafik-gozu-dev-cli",
+      "roles": [
+        "CITIZEN",
+        "REVIEWER",
+        "ADMIN",
+        "offline_access"
+      ]
+    }
+  ]
+}

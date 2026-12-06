@@ -1,0 +1,60 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# --- Dependencies ---
+node_modules/
+
+# --- Expo / React Native ---
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+apps/mobile/ios/
+apps/mobile/android/
+*.orig.*
+.metro-health-check*
+
+# --- Testing ---
+coverage/
+
+# --- Python (future AI / media services) ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# --- Logs / OS / editors ---
+npm-debug.*
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.tsbuildinfo
+
+# --- Local AI models (large, licence-restricted; fetched separately) ---
+models/
+*.onnx
+*.pt
+*.safetensors
+
+# --- Generated code ---
+services/api/src/generated/
+
+# local backups (contain personal data)
+backups/
+
+# generated reports (SBOMs, scan output)
+artifacts/

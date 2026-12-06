@@ -1,0 +1,14 @@
+# Keep build contexts small and free of secrets.
+**/node_modules
+**/dist
+**/.expo
+**/coverage
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+.git
+apps/mobile/ios
+apps/mobile/android
+services/api/src/generated
+docs

@@ -1,0 +1,11 @@
+# Accepted, time-boxed container-scan exceptions. Each entry mirrors an entry in docs/security/audit-exceptions.json
+# (same reasoning, same review date). CI (aquasecurity/trivy-action, trivyignores: .trivyignore.yaml) fails again after
+# `expired_at`, so the exception cannot be forgotten.
+vulnerabilities:
+  - id: CVE-2026-118664
+    paths:
+      - "app/node_modules/decode-uri-component/package.json"
+    statement: >-
+      Transitive dependency of minio-js via query-string (docs/security/audit-exceptions.json). The fixed version 0.5.1 is ESM-only and
+      cannot be loaded by query-string 7 (CommonJS). minio-js parses responses of our own MinIO server; no end-user input reaches it.
+    expired_at: 2027-03-01

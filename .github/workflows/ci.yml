@@ -1,0 +1,114 @@
+# Trafik Gözü CI (docs/devops/ci-cd.md). Every job uses the SAME commands as local development (npm scripts + scripts/*.sh).
+# Permissions are read-only; no secret is needed: scripts/ci-env.sh generates throw-away credentials for the test stack.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  CI: 'true'
+
+jobs:
+  static:
+    name: Lint, types, docs, secrets, dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run check:secrets
+      - run: npm run audit:gate
+      - run: npm run docs:check
+      - name: SBOM (npm workspace, CycloneDX)
+        run: npm run sbom
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom-npm, path: artifacts/sbom-npm.cdx.json, retention-days: 30 }
+
+  unit:
+    name: Unit tests (API + mobile)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Mobile production bundle (iOS + Android)
+        run: npx expo export --platform ios --platform android --output-dir /tmp/export
+        working-directory: apps/mobile
+
+  integration:
+    name: Integration, end-to-end, infrastructure, backup/restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - name: Throw-away credentials
+        run: scripts/ci-env.sh
+      - name: Start the stack (PostgreSQL/PostGIS, MinIO, Keycloak, storage gateway, API)
+        run: |
+          DEV_PORTS=1 scripts/compose.sh up -d --build
+          for i in $(seq 1 90); do [ "$(docker inspect -f '{{.State.Health.Status}}' tg-api 2>/dev/null)" = healthy ] && exit 0; sleep 2; done
+          docker ps -a; docker logs tg-api --tail 80; exit 1
+      - run: npm run test:api:integration
+      - run: npm run e2e:report
+      - name: Backup and restore verification (restore into a throw-away database)
+        run: npm run backup:verify
+      - name: Migration rollback verification
+        run: npm run migration:rollback-check -- 20261202090000_evidence_version_fill_once
+      - name: Infrastructure checks (recreates the stack without host ports)
+        run: npm run infra:verify
+      - if: failure()
+        run: scripts/compose.sh logs --tail=200
+
+  containers:
+    name: Container images – build, vulnerability scan, SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images we own (API, storage gateway, PostgreSQL+PostGIS)
+        run: |
+          docker build -f services/api/Dockerfile -t trafik-gozu/api:ci .
+          docker build --pull -t trafik-gozu/storage-gateway:ci infrastructure/docker/storage-gateway
+          docker build --pull -t trafik-gozu/postgres-postgis:ci infrastructure/docker/postgres
+      - name: Dockerfile / Compose misconfiguration scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { scan-type: config, scan-ref: ., severity: 'HIGH,CRITICAL', exit-code: '1', skip-dirs: 'node_modules' }
+      - name: 'API image – fails on fixable HIGH/CRITICAL (accepted exceptions: .trivyignore.yaml, time-boxed)'
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: 'trafik-gozu/api:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', trivyignores: .trivyignore.yaml }
+      - name: Storage gateway image – fails on fixable HIGH/CRITICAL
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: 'trafik-gozu/storage-gateway:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1' }
+      - name: PostgreSQL image – fails on fixable HIGH/CRITICAL (gosu is skipped, see docs/devops/container-security.md)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: 'trafik-gozu/postgres-postgis:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', skip-files: 'usr/local/bin/gosu' }
+      - name: Upstream images (Keycloak, MinIO) – report only; we cannot patch them, we pin and track them
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: 'quay.io/keycloak/keycloak:26.8.2', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '0' }
+      - name: Image SBOMs (CycloneDX)
+        run: |
+          for img in api storage-gateway postgres-postgis; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.0 image --format cyclonedx --quiet "trafik-gozu/$img:ci" > "sbom-$img.cdx.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom-images, path: 'sbom-*.cdx.json', retention-days: 30 }

@@ -1,0 +1,37 @@
+# OPTIONAL override – publishes ports on the loopback interface ONLY.
+# Never use on shared or production hosts.
+#
+#   DEV_PORTS=1 scripts/compose.sh up -d
+#
+# Because the base network is `internal: true`, port publishing additionally
+# requires a non-internal network, so we attach `tg_host_access`.
+# TRADE-OFF (verified): while this override is active, containers ALSO regain
+# outbound internet access through that network. Revert when done:
+#   scripts/compose.sh up -d --remove-orphans
+# If a host port is already taken, change POSTGRES_HOST_PORT / MINIO_*_HOST_PORT in .env.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    networks:
+      - tg_internal
+      - tg_host_access
+  api:
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    networks:
+      - tg_internal
+      - tg_host_access
+  minio:
+    ports:
+      - "127.0.0.1:${MINIO_API_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
+    networks:
+      - tg_internal
+      - tg_host_access
+
+networks:
+  tg_host_access:
+    name: tg_host_access
+    driver: bridge

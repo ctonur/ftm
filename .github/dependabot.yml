@@ -1,0 +1,30 @@
+# Routine dependency and base-image update PRs (the CI gates still decide whether they can merge).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 10
+    ignore:
+      # Prisma's query interpreter issues concurrent queries on one transaction connection. pg 8 queues them
+      # implicitly; that queueing is deprecated and announced for removal in pg 9 (the "client.query() while
+      # executing" DeprecationWarning, seen in the submit transaction). Do not take pg 9 until the Prisma
+      # adapter supports it.
+      - dependency-name: pg
+        update-types: ['version-update:semver-major']
+    groups:
+      expo: { patterns: ['expo*', 'react-native*', '@expo/*'] }
+      jest: { patterns: ['jest*', '@swc/*', '@types/jest'] }
+      eslint: { patterns: ['eslint*', '@eslint/*', 'typescript-eslint', 'globals'] }
+  - package-ecosystem: docker
+    directory: /services/api
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /infrastructure/docker/postgres
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /infrastructure/docker/storage-gateway
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

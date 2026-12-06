@@ -1,0 +1,71 @@
+# Trafik Gözü storage gateway (ADR-0011) – the ONLY way devices reach object storage.
+#
+# Devices upload/download with short-lived presigned URLs issued by the API. This proxy keeps MinIO on
+# the internal network and narrows what such a URL can be used for:
+#   * presigned requests only  – query must carry X-Amz-Signature; any Authorization header is refused,
+#                                so static credentials (even leaked ones) cannot be used from outside
+#   * PUT  only into the staging bucket(s)        ${TG_EVIDENCE_BUCKET}[-test]-uploads
+#   * GET/HEAD only from originals and derived    ${TG_EVIDENCE_BUCKET}[-test][-derived]
+#   * nothing else: no listing, no POST (multipart create/complete happen server-side), no DELETE,
+#     no bucket/admin API, no console
+#   * request bodies capped at ${TG_GATEWAY_MAX_BODY} (≥ one multipart part) → oversized uploads die here
+# The Host header is passed through unchanged: it is part of the signature (signed for the public URL).
+
+# MinIO's address is looked up again every 10 s (variable in proxy_pass + resolver). With a static
+# upstream nginx resolves the name once at start and keeps sending to a stale IP after MinIO was
+# recreated or restarted → 502 until the gateway is restarted.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+resolver_timeout 3s;
+
+map $args $tg_presigned {
+  default                         0;
+  "~(^|&)X-Amz-Signature=[0-9a-f]+" 1;
+}
+
+server {
+  listen 8080;
+  server_tokens off;
+
+  client_max_body_size ${TG_GATEWAY_MAX_BODY};
+  client_body_timeout 120s;
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_http_version 1.1;
+  proxy_read_timeout 300s;
+  proxy_send_timeout 300s;
+  ignore_invalid_headers off;
+
+  set $tg_minio http://minio:9000;
+  proxy_set_header Host $http_host;
+  proxy_set_header Connection "";
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_hide_header Server;
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy no-referrer always;
+
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  # Staging uploads: single PUT or one multipart part (?partNumber=&uploadId=).
+  location ~ ^/${TG_EVIDENCE_BUCKET}(-test)?-uploads/uploads/[0-9a-f-]+/[0-9a-f-]+$ {
+    if ($http_authorization) { return 403; }
+    if ($tg_presigned = 0)  { return 403; }
+    limit_except PUT { deny all; }
+    proxy_pass $tg_minio;
+  }
+
+  # Verified originals and derived previews: download only.
+  location ~ ^/${TG_EVIDENCE_BUCKET}(-test)?(-derived)?/reports/[0-9a-f-]+/evidence/[0-9a-f-]+(/thumbnail\.jpg)?$ {
+    if ($http_authorization) { return 403; }
+    if ($tg_presigned = 0)  { return 403; }
+    limit_except GET { deny all; }
+    proxy_pass $tg_minio;
+  }
+
+  location / {
+    return 403;
+  }
+}

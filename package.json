@@ -1,0 +1,49 @@
+{
+  "name": "trafik-gozu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trafik G\u00f6z\u00fc \u2013 citizen traffic violation reporting platform (monorepo)",
+  "workspaces": [
+    "apps/mobile",
+    "services/api",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "mobile": "npm run start -w @trafik-gozu/mobile",
+    "infra:up": "scripts/compose.sh up -d --build",
+    "infra:down": "scripts/compose.sh down",
+    "infra:ps": "scripts/compose.sh ps -a",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "infra:logs": "scripts/compose.sh logs --tail=100",
+    "infra:verify": "scripts/verify-infra.sh",
+    "test:api:integration": "scripts/test-api-integration.sh",
+    "api:dev": "npm run start:dev -w @trafik-gozu/api",
+    "auth:verify-google": "scripts/verify-google-idp.sh",
+    "e2e:report": "set -a && . ./.env && set +a && node scripts/e2e-report.mjs",
+    "lint": "eslint . --max-warnings=0",
+    "audit:gate": "node scripts/audit-gate.mjs",
+    "backup": "scripts/backup.sh",
+    "backup:verify": "bash -c 'set -a; . ./.env; set +a; scripts/backup.sh --no-repo && scripts/restore-verify.sh \"$(ls -t backups/*.tar.enc | head -1)\"'",
+    "migration:rollback-check": "bash -c 'set -a; . ./.env; set +a; scripts/verify-migration-rollback.sh \"$(ls -t backups/*.tar.enc | head -1)\" \"$0\"'",
+    "docs:check": "node scripts/check-docs.mjs",
+    "sbom": "node scripts/sbom.mjs",
+    "infra:rebuild": "scripts/compose.sh build --pull && scripts/compose.sh pull keycloak minio && scripts/compose.sh up -d"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "effect": "3.22.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

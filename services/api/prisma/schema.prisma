@@ -1,0 +1,334 @@
+// Trafik Gözü – database schema (Phase 2)
+//
+// Conventions
+//   * UUID primary keys. New rows get a time-ordered UUIDv7 (uuid_generate_v7(), ADR-0012); rows created before
+//     the switch keep their random UUIDv4 values – identifiers are never regenerated.
+//   * snake_case tables/columns via @@map / @map; camelCase in TypeScript.
+//   * Timestamps are timestamptz.
+//   * NO binary media in PostgreSQL – Evidence stores only the MinIO object key + SHA-256.
+//   * Location.point is a PostGIS geography(Point, 4326). Prisma cannot model it natively, so it is
+//     declared Unsupported and read/written with raw SQL in LocationsRepository.
+//   * There is deliberately no "fined" status: AI is advisory and humans decide (ADR-0005).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+// Extensions (postgis, pgcrypto, citext) are created by the first migration.
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CITIZEN
+  REVIEWER
+  ADMIN
+
+  @@map("user_role")
+}
+
+/// Lifecycle (ADR-0010). Transitions are enforced by the API's status policy, never by clients.
+/// APPROVED_FOR_REVIEW = passed internal pre-review; it does NOT mean an authority (e.g. EGM) accepted it.
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  PROCESSING
+  UNDER_REVIEW
+  APPROVED_FOR_REVIEW
+  REJECTED
+  CLOSED
+
+  @@map("report_status")
+}
+
+/// Extensible category catalogue (ADR-0010): adding a category = inserting a row, no code change.
+model ViolationCategory {
+  code              String      @id @db.VarChar(64)
+  labelTr           String      @map("label_tr") @db.VarChar(100)
+  descriptionTr     String?     @map("description_tr") @db.VarChar(300)
+  icon              String?     @db.VarChar(64)
+  /// Only enabled categories can be selected for new reports.
+  enabled           Boolean     @default(false)
+  sortOrder         Int         @default(100) @map("sort_order")
+  minEvidence       Int         @default(1) @map("min_evidence")
+  maxEvidence       Int         @default(5) @map("max_evidence")
+  allowedMediaKinds MediaKind[] @default([PHOTO, VIDEO]) @map("allowed_media_kinds")
+  maxVideoSeconds   Int?        @map("max_video_seconds")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reports Report[]
+
+  @@map("violation_categories")
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+
+  @@map("media_kind")
+}
+
+enum EvidenceStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  REJECTED
+
+  @@map("evidence_status")
+}
+
+/// Post-upload processing of verified evidence (derived thumbnails/previews). The ORIGINAL is never processed in place.
+enum EvidenceProcessingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("evidence_processing_status")
+}
+
+/// How the bytes reached storage: presigned single PUT, presigned multipart, or streamed through the API (fallback).
+enum UploadMode {
+  SINGLE
+  MULTIPART
+  PROXY
+
+  @@map("upload_mode")
+}
+
+enum UploadStatus {
+  AUTHORIZED
+  VERIFYING
+  VERIFIED
+  FAILED
+  ABORTED
+
+  @@map("upload_status")
+}
+
+/// Where the coordinates came from. ALL of them are reported by the client and NOT independently verified.
+enum LocationSource {
+  DEVICE_GPS
+  MANUAL
+  /// Rows created before this was recorded (or by API clients that did not say).
+  UNKNOWN
+
+  @@map("location_source")
+}
+
+enum DerivativeKind {
+  THUMBNAIL
+
+  @@map("derivative_kind")
+}
+
+model User {
+  id               String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  /// Keycloak user id (`sub` claim). The ONLY link between a token and a user row (ADR-0009).
+  externalSubject  String?   @unique @map("external_subject") @db.VarChar(255)
+  /// Identity provider of the last login (null = local Keycloak account, "google" = brokered).
+  identityProvider String?   @map("identity_provider") @db.VarChar(50)
+  email            String    @unique @db.Citext
+  emailVerified    Boolean   @default(false) @map("email_verified")
+  fullName         String    @map("full_name") @db.VarChar(200)
+  phoneVerified    Boolean   @default(false) @map("phone_verified")
+  /// Snapshot of the highest role seen in the last token – informational only.
+  /// Authorization ALWAYS uses the roles in the current token, never this column.
+  role             UserRole  @default(CITIZEN)
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  reports       Report[]
+  statusChanges ReportStatusHistory[]
+  auditLogs     AuditLog[]
+  uploads       EvidenceUpload[]
+
+  @@map("users")
+}
+
+model Location {
+  id        String                                @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  point     Unsupported("geography(Point, 4326)")
+  accuracyM Decimal?                              @map("accuracy_m") @db.Decimal(8, 2)
+  /// Client-reported origin of the coordinates (never verified by the platform).
+  source    LocationSource                        @default(UNKNOWN)
+  /// When the device obtained the GPS fix (device clock – untrusted).
+  capturedAt DateTime?                            @map("captured_at") @db.Timestamptz(3)
+  /// Android reports mock-location providers; null = unknown. A flag for reviewers, not proof of anything.
+  mockProviderDetected Boolean?                   @map("mock_provider_detected")
+  address   String?                               @db.VarChar(500)
+  city      String?                               @db.VarChar(100)
+  district  String?                               @db.VarChar(100)
+  createdAt DateTime                              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  report Report?
+
+  @@index([point], type: Gist)
+  @@map("locations")
+}
+
+model Report {
+  id              String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  /// Human-friendly tracking code shown to citizens, e.g. TG-2026-000123.
+  trackingCode    String       @unique @map("tracking_code") @db.VarChar(32)
+  reporterId      String       @map("reporter_id") @db.Uuid
+  category        String       @db.VarChar(64)
+  status          ReportStatus @default(DRAFT)
+  /// Client-generated idempotency key (Idempotency-Key header) – prevents duplicate reports.
+  clientRequestId String?      @map("client_request_id") @db.Uuid
+  /// When the citizen confirmed the report (DRAFT → SUBMITTED). Null while DRAFT.
+  submittedAt     DateTime?    @map("submitted_at") @db.Timestamptz(3)
+  description     String?      @db.VarChar(2000)
+  incidentAt      DateTime     @map("incident_at") @db.Timestamptz(3)
+  /// UTC offset (minutes) of the incident time as the client sent it, e.g. 180 for +03:00. Null = not recorded.
+  incidentUtcOffsetMin Int?    @map("incident_utc_offset_min") @db.SmallInt
+  locationId      String?      @unique @map("location_id") @db.Uuid
+  /// Optimistic concurrency token, incremented on every update.
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  reporter      User                  @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  categoryRef   ViolationCategory     @relation(fields: [category], references: [code], onDelete: Restrict)
+  location      Location?             @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  evidence      Evidence[]
+  statusHistory ReportStatusHistory[]
+
+  @@unique([reporterId, clientRequestId])
+  @@index([reporterId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([category])
+  @@index([incidentAt])
+  @@map("reports")
+}
+
+model Evidence {
+  id           String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  reportId     String         @map("report_id") @db.Uuid
+  kind         MediaKind
+  status       EvidenceStatus @default(PENDING_UPLOAD)
+  /// Object key in the MinIO evidence bucket – the bytes live in object storage, never here.
+  storageKey   String         @unique @map("storage_key") @db.VarChar(512)
+  mimeType     String         @map("mime_type") @db.VarChar(100)
+  sizeBytes    BigInt         @map("size_bytes")
+  /// Hex SHA-256 computed ON THE DEVICE from the original file at capture/selection time.
+  sha256       String         @db.Char(64)
+  /// Hex SHA-256 computed by the API while streaming the upload; must equal `sha256` (chain of custody).
+  serverSha256 String?        @map("server_sha256") @db.Char(64)
+  uploadedAt   DateTime?      @map("uploaded_at") @db.Timestamptz(3)
+  capturedAt   DateTime?      @map("captured_at") @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// File name as reported by the device (sanitised, informational only – never used as a storage key).
+  originalFilename String?    @map("original_filename") @db.VarChar(255)
+  /// S3 version id of the verified original (downloads are pinned to it).
+  storageVersionId String?    @map("storage_version_id") @db.VarChar(128)
+  /// Video duration measured by the SERVER from the container (mvhd), milliseconds.
+  durationMs       Int?       @map("duration_ms")
+  processingStatus EvidenceProcessingStatus @default(PENDING) @map("processing_status")
+  processingError  String?    @map("processing_error") @db.VarChar(100)
+  /// UTC offset (minutes) of the device capture time as reported by the device. Null = not recorded.
+  capturedUtcOffsetMin Int?   @map("captured_utc_offset_min") @db.SmallInt
+  /// Pixel size / frame rate measured by the SERVER (video: container headers; photo: decoded header). Null = not available.
+  width            Int?
+  height           Int?
+  fps              Decimal?   @db.Decimal(7, 3)
+
+  report      Report               @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  uploads     EvidenceUpload[]
+  derivatives EvidenceDerivative[]
+
+  @@unique([reportId, sha256])
+  @@index([reportId])
+  @@index([processingStatus, uploadedAt])
+  @@map("evidence")
+}
+
+/// One upload attempt ("controlled upload reference"). Clients upload to a STAGING object; only the
+/// API copies verified bytes into the evidence bucket. Retries create new rows → full attempt history.
+model EvidenceUpload {
+  id          String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  evidenceId  String       @map("evidence_id") @db.Uuid
+  createdBy   String       @map("created_by") @db.Uuid
+  mode        UploadMode
+  status      UploadStatus @default(AUTHORIZED)
+  /// Object key in the uploads (staging) bucket – server-generated.
+  stagingKey  String       @unique @map("staging_key") @db.VarChar(512)
+  s3UploadId  String?      @map("s3_upload_id") @db.VarChar(1024)
+  partSize    Int?         @map("part_size")
+  partCount   Int?         @map("part_count")
+  failureCode String?      @map("failure_code") @db.VarChar(64)
+  expiresAt   DateTime     @map("expires_at") @db.Timestamptz(3)
+  claimedAt   DateTime?    @map("claimed_at") @db.Timestamptz(3)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+  creator  User     @relation(fields: [createdBy], references: [id])
+
+  @@index([evidenceId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@index([createdBy])
+  @@map("evidence_uploads")
+}
+
+/// Derived artefacts (thumbnails) – stored in a SEPARATE bucket, never replacing the original.
+model EvidenceDerivative {
+  id         String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  evidenceId String         @map("evidence_id") @db.Uuid
+  kind       DerivativeKind
+  storageKey String         @unique @map("storage_key") @db.VarChar(512)
+  mimeType   String         @map("mime_type") @db.VarChar(100)
+  sizeBytes  Int            @map("size_bytes")
+  sha256     String         @db.Char(64)
+  width      Int
+  height     Int
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@unique([evidenceId, kind])
+  @@map("evidence_derivatives")
+}
+
+model ReportStatusHistory {
+  id         String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  reportId   String        @map("report_id") @db.Uuid
+  fromStatus ReportStatus? @map("from_status")
+  toStatus   ReportStatus  @map("to_status")
+  changedBy  String?       @map("changed_by") @db.Uuid
+  reason     String?       @db.VarChar(1000)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  actor  User?  @relation(fields: [changedBy], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+  @@index([changedBy])
+  @@map("report_status_history")
+}
+
+/// Append-only. UPDATE/DELETE are blocked by a trigger (see migration).
+model AuditLog {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String   @db.VarChar(100)
+  entityType    String   @map("entity_type") @db.VarChar(50)
+  entityId      String?  @map("entity_id") @db.Uuid
+  correlationId String?  @map("correlation_id") @db.VarChar(100)
+  ipAddress     String?  @map("ip_address") @db.VarChar(64)
+  metadata      Json?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
