@@ -27,7 +27,7 @@ const REQUIRED = [
 const problems = [];
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
-    if (['node_modules', '.git', 'coverage', 'dist', 'generated', 'backups', 'artifacts', '.expo'].includes(n)) return [];
+    if (['node_modules', '.git', '.claude', 'coverage', 'dist', 'generated', 'backups', 'artifacts', '.expo'].includes(n)) return [];
     const p = join(dir, n);
     return statSync(p).isDirectory() ? walk(p) : p.endsWith('.md') ? [p] : [];
   });

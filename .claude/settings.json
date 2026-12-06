@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(pnpm test*)",
+      "Bash(pnpm lint*)",
+      "Bash(pnpm typecheck*)",
+      "Bash(pnpm turbo run test*)",
+      "Bash(pnpm turbo run lint*)",
+      "Bash(uv run pytest*)",
+      "Bash(uv run ruff*)",
+      "Bash(uv run mypy*)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose logs*)",
+      "Bash(docker compose config*)",
+      "Bash(gitleaks *)",
+      "Bash(trivy *)",
+      "Bash(semgrep *)",
+      "Bash(checkov *)",
+      "Bash(hadolint *)",
+      "Bash(oasdiff *)",
+      "Bash(scripts/openapi-export.sh*)"
+    ],
+    "deny": [
+      "Bash(sudo *)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(docker system prune*)",
+      "Bash(docker volume rm*)",
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(docker compose down*)",
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(hf upload*)",
+      "Bash(hf repo create*)",
+      "Bash(hf repos create*)",
+      "Bash(hf jobs*)",
+      "Bash(hf endpoints*)",
+      "Bash(hf auth login*)",
+      "Bash(scripts/tickets.py sync-github --apply*)",
+      "Bash(python3 scripts/tickets.py sync-github --apply*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/session_context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ownership_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "^(mcp__.*|WebFetch|WebSearch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/sensitive_guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Hassas bilgi kontrolü"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit_check.py\"",
+            "timeout": 120,
+            "statusMessage": "Format ve lint"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/record_edit.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/doc_guard.py\"",
+            "timeout": 10,
+            "statusMessage": "Doküman kontrolü"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/task_log.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "modern-web-guidance@googlechrome": true,
+    "expo@expo-plugins": true,
+    "postgres-best-practices@supabase-agent-skills": true,
+    "differential-review@trailofbits": true,
+    "insecure-defaults@trailofbits": true,
+    "sharp-edges@trailofbits": true,
+    "static-analysis@trailofbits": true,
+    "supply-chain-risk-auditor@trailofbits": true,
+    "agentic-actions-auditor@trailofbits": true,
+    "fp-check@trailofbits": true,
+    "cvss-scoring@trailofbits": true,
+    "semgrep-rule-creator@trailofbits": true,
+    "open-sourcing@trailofbits": true,
+    "property-based-testing@trailofbits": true,
+    "testing-handbook-skills@trailofbits": true,
+    "modern-python@trailofbits": true,
+    "hf-cli@huggingface-skills": true
+  }
+}

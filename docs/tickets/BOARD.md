@@ -1,0 +1,65 @@
+# Ticket panosu
+
+> Otomatik üretilir (`scripts/tickets.py board`). Elle düzenleme. Güncelleme: 2026-12-06
+
+## Agent bazında
+
+| Agent | todo | doing | review | blocked | done |
+|---|---|---|---|---|---|
+| architect | 5 | 0 | 0 | 0 | 1 |
+| backend-core | 2 | 0 | 0 | 0 | 0 |
+| backend-platform | 2 | 0 | 0 | 0 | 0 |
+| ai-ml | 5 | 0 | 0 | 0 | 0 |
+| mobile | 2 | 0 | 0 | 0 | 0 |
+| devops | 3 | 0 | 0 | 0 | 2 |
+| security | 2 | 0 | 0 | 0 | 0 |
+| insan | 2 | 0 | 0 | 0 | 1 |
+
+## TODO (23)
+
+| ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
+|---|---|---|---|---|---|---|
+| [TG-0003](TG-0003.md) | P0 | insan | Karar: repo public mi private mi? (SonarQube Cloud vs Community Build, YOLO AGPL) | - | evet | - |
+| [TG-0007](TG-0007.md) | P0 | architect | packages/contracts: 6 servis OpenAPI iskeleti + event JSON Schema + asyncapi.yaml | - | evet | - |
+| [TG-0008](TG-0008.md) | P0 | backend-platform | packages/nest-common v0.1: JWT guard, problem+json, outbox, rabbit, pino, otel | TG-0005 | evet | - |
+| [TG-0022](TG-0022.md) | P0 | architect | ADR uzlaştırma: ftm ADR 0001-0014 ↔ hedef mimari (adım adım ayrıştırma, galeri kaldırma, API üzerinden yükleme, durum eşlemesi, MinIO riski) | - | evet | - |
+| [TG-0023](TG-0023.md) | P0 | backend-core | Durum makinesine AWAITING_USER_CONFIRMATION, NO_EVENT_FOUND, VERIFIED ekle (APPROVED_FOR_REVIEW eşlemesi, migration + rollback) | TG-0022 | bekliyor | - |
+| [TG-0027](TG-0027.md) | P0 | ai-ml | İlk AI dilimi: ai-service iskeleti (FastAPI, RF-DETR hazır model + kural motoru, CPU) + compose'a ekleme | - | evet | - |
+| [TG-0004](TG-0004.md) | P1 | insan | Claude Code yeniden başlat: workspace trust, MCP onayları, Hugging Face girişi | - | evet | - |
+| [TG-0009](TG-0009.md) | P1 | ai-ml | packages/py-common v0.1: auth, outbox, consumer, structlog, otel (Python) | TG-0005 | evet | - |
+| [TG-0010](TG-0010.md) | P1 | devops | CI: reusable workflow'lar, SonarQube, gitleaks/Semgrep/Trivy/Checkov | TG-0003, TG-0005 | bekliyor | - |
+| [TG-0011](TG-0011.md) | P1 | security | İlk threat model (STRIDE): docs/security/threat-model.md | - | evet | - |
+| [TG-0012](TG-0012.md) | P1 | mobile | Kanıt imzası PoC: c2pa-swift / c2pa-android + donanım anahtarı + sunucu doğrulaması | - | evet | - |
+| [TG-0014](TG-0014.md) | P1 | architect | ADR dosyaları: ARCHITECTURE.md'deki ADR-001..016'yı docs/adr/ altına ayrı dosyalar olarak yaz | - | evet | - |
+| [TG-0015](TG-0015.md) | P1 | architect | UX ölçüm planı: huni event'leri, uygulama içi geri bildirim, reviewer verim metrikleri (KVKK uyumlu) | - | evet | - |
+| [TG-0016](TG-0016.md) | P1 | security | Risk kaydı başlat: docs/security/risk-register.md (bilinen riskler + kalan skorlar) | - | evet | - |
+| [TG-0019](TG-0019.md) | P1 | architect | Olay sözlüğü v0.1'i kesinleştir ve hukukçuya doğrulat (4 kategori, sebep etiketleri) | - | evet | - |
+| [TG-0020](TG-0020.md) | P1 | ai-ml | Faz 1 eğitim verisi planı: CROSSWALK_OBSTRUCTION + DISABLED_PARKING için toplama ve etiketleme (CVAT, altın set ≥200) | - | evet | - |
+| [TG-0024](TG-0024.md) | P1 | backend-core | POST /api/v1/reports/{id}/feedback (confirm/reject/correct) + timeline | TG-0023 | bekliyor | - |
+| [TG-0025](TG-0025.md) | P1 | mobile | Mobilde galeriden kanıt yüklemeyi kapat (sadece uygulama içi kamera) | TG-0022 | bekliyor | - |
+| [TG-0026](TG-0026.md) | P1 | backend-platform | PUT .../evidence/{id}/content (API üzerinden yükleme) prod'da kapalı, sadece lokal geliştirmede açık | TG-0022 | bekliyor | - |
+| [TG-0013](TG-0013.md) | P2 | devops | .mcp.json sürümlerini ve MCP Docker imajlarını pinle | - | evet | - |
+| [TG-0017](TG-0017.md) | P2 | ai-ml | ALPR referans projesinden desenleri uygula: çok kareli plaka oylama, plateSource (real/unreadable), fast-alpr lisans kontrolü | - | evet | - |
+| [TG-0021](TG-0021.md) | P2 | devops | scripts/gpu-on-demand.sh: GPU Droplet aç (snapshot+volume) → işle → destroy, unutulan GPU alarmı | - | evet | - |
+| [TG-0018](TG-0018.md) | P3 | ai-ml | Kural motoruna line_crossing (çizgi geçişi + yön) koşulu ve 'emniyet şeridi ihlali' olay tipi taslağı | - | evet | - |
+
+## DOING (0)
+
+_yok_
+
+## REVIEW (0)
+
+_yok_
+
+## BLOCKED (0)
+
+_yok_
+
+## DONE (4)
+
+| ID | Öncelik | Sahip | Başlık | Bağımlı | Hazır mı? | GitHub |
+|---|---|---|---|---|---|---|
+| [TG-0001](TG-0001.md) | P0 | architect | Mimari v0.2, servis/uygulama dokümanları, SERVICE-MAP, OBSERVABILITY | - | - | - |
+| [TG-0002](TG-0002.md) | P0 | insan | Agent ekibi, skill'ler, hook'lar, plugin'ler, CLAUDE.md | - | - | - |
+| [TG-0005](TG-0005.md) | P0 | devops | Monorepo iskeleti: pnpm + Turborepo + uv workspace, Lefthook, commitlint | - | - | - |
+| [TG-0006](TG-0006.md) | P0 | devops | infra/compose: 14 container + profiller, .env.example, health check'ler, Makefile | TG-0005 | - | - |

@@ -1,0 +1,60 @@
+# Proje durumu (yaşayan özet)
+
+> **Amaç:** Bir agent veya insan sisteme ilk kez ya da aylar sonra baktığında, "neredeyiz, ne yapıldı, sırada ne var?" sorusunun cevabını 2 dakikada bulsun.
+> **Güncelleyen:** architect, her gün sonu `daily-sync` ile. Ayrıntılar bağlantılı dosyalardadır, bu dosya sadece özettir.
+> **Son güncelleme:** 2026-12-06 (ftm ile birleştirme)
+
+## Şu an neredeyiz?
+
+**Ana repo: `ftm`.** Faz 1-5 uygulaması çalışıyor ve test edildi: Expo mobil uygulama, NestJS modüler monolit API, Keycloak OIDC, MinIO imzalı yükleme, PostGIS. Agent ekibi, skill'ler, hook'lar ve hedef mimari dokümanları `vidoe-resim`'den buraya taşındı.
+
+**Lokal geliştirme ortamı (senin makinen, Kubernetes yok):** Docker Compose ile çalışıyor.
+- `npm run infra:verify` → **70/70 geçti** (2026-12-06)
+- `npm test` → API 155/155, mobil 134/134 geçti
+
+**Mevcut ↔ hedef:** Mevcut uygulama modüler monolittir (ADR-0007). `docs/ARCHITECTURE.md` hedef mimariyi (mikroservisler, AI, inceleme, kanıt bütünlüğü) anlatır. Geçiş adım adım yapılır, uzlaştırma ADR'ları TG-0022'de.
+
+## Tamamlananlar (en yeni üstte)
+
+| Tarih | Ne | Ayrıntı |
+|---|---|---|
+| 2026-12-06 | **ftm ile birleştirme:** agent'lar, skill'ler, hook'lar, dokümanlar ftm'e taşındı. Sahiplik haritası monolit modüllerine uyarlandı. ftm ilk commit (`092b431`) | `.claude/ownership.json`, `docs/HANDOFF.md` |
+| 2026-12-06 | Bakış açısı skill'leri (UX, güvenlik, risk/maliyet), hassas bilgi koruma hook'u, model seçimi (opus/sonnet) | `docs/AGENTS.md` §5, `.claude/hooks/sensitive_guard.py` |
+| 2026-12-05 | Ticket sistemi, doküman zorunluluğu (doc_guard), OpenAPI → markdown üreticisi | `docs/tickets/`, `.claude/skills/api-docs` |
+| 2026-12-05 | Resmi plugin'ler (Chrome, Expo, Supabase, Trail of Bits, Hugging Face) ve CLI araçları | `docs/devops/AI-TOOLING.md` |
+| 2026-12-04 | Mimari v0.2, servis ve uygulama dokümanları, kanıt bütünlüğü tasarımı, gözlemlenebilirlik | `docs/ARCHITECTURE.md`, `docs/security/CAPTURE-INTEGRITY.md` |
+| 2026-12-04 | 9 agent, skill'ler, hook'lar, CLAUDE.md | `.claude/`, `docs/AGENTS.md` |
+
+## Sırada ne var?
+
+Güncel liste: [tickets/BOARD.md](tickets/BOARD.md). Öncelik sırası:
+
+1. **TG-0022 (architect):** ADR uzlaştırma (ftm ADR 0001-0014 ↔ hedef mimari)
+2. **TG-0027 (ai-ml):** İlk AI dilimi. Lokalde çek → yükle → "olası olay %X" (CPU, VLM yok)
+3. **TG-0023 / TG-0024 (backend-core):** Yeni durumlar + kullanıcı onayı endpoint'i
+4. **TG-0025 (mobile), TG-0026 (backend-platform):** Galeriyi kapatma, API üzerinden yüklemeyi kapatma
+5. **TG-0003 (insan):** Repo public mi private mi? (Önerilen: private + RF-DETR)
+
+## Açık kararlar (insan bekleniyor)
+
+| Konu | Ticket | Etkisi |
+|---|---|---|
+| Repo public / private | TG-0003 | SonarQube seçimi, YOLO (AGPL) mı RF-DETR mi |
+| Prod hosting (DO / yurt içi) | - | KVKK yurt dışı aktarım |
+| e-Devlet entegrasyonu | - | Kurum başvurusu gerekli, MVP sonrası |
+
+## Bilinen riskler (özet)
+
+Tam liste: `docs/security/risk-register.md` (TG-0016). Öne çıkanlar: KVKK yurt dışı aktarım, C2PA mobil SDK'larının erken sürümde olması, ekrandan yeniden çekim saldırısı.
+
+## Bir şeyi anlamak için nereye bakılır?
+
+| Soru | Yer |
+|---|---|
+| Sistem nasıl çalışıyor? | `docs/ARCHITECTURE.md`, `docs/SERVICE-MAP.md` |
+| Bir servis ne yapıyor, API'si ne? | `docs/services/<servis>.md`, `docs/api/<servis>.md` |
+| Neden böyle karar verildi? | `docs/adr/` (ve ARCHITECTURE.md §2) |
+| Kim ne yapıyor, ne yaptı? | `docs/tickets/` (her ticket'ın Log bölümü), `docs/tasks/<gün>.md` (otomatik iş günlüğü) |
+| Kurallar neler? | `CLAUDE.md`, `docs/AGENTS.md` |
+| Test ve güvenlik durumu? | `docs/testing/reports/`, `docs/security/reports/` |
+| Bir agent geçmişte ne öğrendi? | `.claude/agent-memory/<agent>/MEMORY.md` |

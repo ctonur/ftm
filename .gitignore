@@ -58,3 +58,9 @@ backups/
 
 # generated reports (SBOMs, scan output)
 artifacts/
+
+# Claude Code: kişisel ayarlar ve hook durum dosyaları
+.claude/settings.local.json
+.claude/state/
+.claude/agent-memory-local/
+.claude/scheduled_tasks.lock

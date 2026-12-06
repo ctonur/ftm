@@ -1,0 +1,133 @@
+{
+  "_comment": "Hangi agent hangi yollara yazabilir (ftm yapısı: NestJS modüler monolit, ADR-0007). Monolit modülleri, hedef mimarideki servis sahipliğine göre bölünmüştür. ownership_guard.py zorlar. Sadece insan değiştirebilir.",
+  "common": [
+    "docs/tasks/**",
+    "docs/tickets/**",
+    "docs/knowledge/*/{agent}.md",
+    ".claude/agent-memory/{agent}/**"
+  ],
+  "protected": [
+    "CLAUDE.md",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/ownership.json",
+    ".claude/hooks/**",
+    ".claude/agents/**",
+    ".claude/skills/**",
+    ".mcp.json"
+  ],
+  "secrets": [
+    "**/.env",
+    ".env",
+    "**/.env.*",
+    ".env.*",
+    "**/*.pem",
+    "**/*.key",
+    "**/id_rsa*",
+    "**/secrets/**"
+  ],
+  "secrets_allow": [
+    "**/.env.example",
+    ".env.example",
+    "**/*.enc",
+    "**/*.enc.*"
+  ],
+  "agents": {
+    "architect": [
+      "docs/**",
+      "packages/contracts/**"
+    ],
+    "backend-core": [
+      "services/api/src/modules/reports/**",
+      "services/api/src/modules/users/**",
+      "services/api/src/modules/locations/**",
+      "services/api/src/modules/audit/**",
+      "services/api/prisma/**",
+      "services/review-service/**",
+      "services/report-service/**",
+      "docs/services/report-service.md",
+      "docs/services/review-service.md",
+      "docs/reviews/**",
+      "docs/database/**",
+      "docs/location/**"
+    ],
+    "backend-platform": [
+      "services/api/src/modules/evidence/**",
+      "services/api/src/modules/notifications/**",
+      "services/api/src/modules/auth/**",
+      "services/api/src/modules/common/**",
+      "services/api/src/modules/prisma/**",
+      "services/api/src/modules/health/**",
+      "services/api/src/modules/metrics/**",
+      "services/api/src/*.ts",
+      "services/api/src/config/**",
+      "services/api/package.json",
+      "services/api/tsconfig*.json",
+      "services/media-service/**",
+      "services/notification-service/**",
+      "packages/nest-common/**",
+      "docs/services/media-service.md",
+      "docs/services/notification-service.md",
+      "docs/media/**",
+      "docs/notifications/**"
+    ],
+    "ai-ml": [
+      "services/ai-service/**",
+      "services/media-worker/**",
+      "services/dataset-service/**",
+      "packages/py-common/**",
+      "docs/services/ai-service.md",
+      "docs/services/media-worker.md",
+      "docs/services/dataset-service.md",
+      "docs/research/**"
+    ],
+    "mobile": [
+      "apps/mobile/**",
+      "packages/shared-types/**",
+      "packages/validation/**",
+      "docs/apps/mobile-user.md",
+      "docs/apps/mobile-admin.md"
+    ],
+    "web": [
+      "apps/admin-web/**",
+      "packages/api-client/**",
+      "docs/apps/admin-web.md"
+    ],
+    "devops": [
+      "infrastructure/**",
+      ".github/**",
+      "scripts/**",
+      "docker-compose*.yml",
+      "**/Dockerfile",
+      "**/Dockerfile.*",
+      "**/.dockerignore",
+      "**/sonar-project.properties",
+      "renovate.json",
+      "lefthook.yml",
+      ".trivyignore.yaml",
+      "package.json",
+      "package-lock.json",
+      "docs/devops/**",
+      "docs/observability/**",
+      "docs/runbooks/**"
+    ],
+    "security": [
+      "docs/security/**"
+    ],
+    "qa": [
+      "tests/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/e2e/**",
+      "**/.maestro/**",
+      "**/*.spec.ts",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/test_*.py",
+      "**/*_test.py",
+      "docs/testing/**",
+      "services/api/test/**",
+      "apps/mobile/__tests__/**"
+    ]
+  }
+}
