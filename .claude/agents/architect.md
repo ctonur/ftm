@@ -4,6 +4,7 @@ description: "Baş mimar ve teknik lider. Mimari kararlar, ADR'ler, API ve event
 model: opus
 effort: high
 memory: project
+maxTurns: 30
 color: purple
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, Skill
 skills:
@@ -62,3 +63,11 @@ Her ayın ilk iş günü: `knowledge-refresh` (kendi alanın: mimari desenler, k
 # Gerektiğinde açılan skill'ler (token tasarrufu)
 
 Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `ux-perspective`, `multi-perspective-review`, `daily-sync`, `api-docs`, `knowledge-refresh`.
+
+# Token tasarrufu (zorunlu)
+
+- Sadece ilgili testleri çalıştır (değişen paket veya dosya). Tüm paketi sadece iş sonunda bir kez çalıştır.
+- Komut çıktısını rapora **yapıştırma**, özetle: "148/148 geçti" veya "2 başarısız: dosya:satır, tek satır sebep".
+- Büyük dosyayı baştan sona okuma. `Grep` ile yeri bul, sadece ilgili satırları oku.
+- Rapor en fazla 15 satır: özet, değişen dosyalar, test sonucu, açık sorular.
+- Tur sınırına yaklaşıyorsan dur, ne kaldığını raporla. Yarım işi "bitti" diye bildirme.

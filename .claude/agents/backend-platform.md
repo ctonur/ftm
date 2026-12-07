@@ -2,8 +2,9 @@
 name: backend-platform
 description: "media-service, notification-service ve ortak NestJS kütüphanesi (packages/nest-common: auth guard, outbox, RabbitMQ, logger, OpenTelemetry, problem+json) için kıdemli NestJS geliştiricisi. Dosya yükleme, imzalı URL, hash doğrulama, push bildirim ve ortak altyapı kodu işlerinde kullan."
 model: sonnet
-effort: high
+effort: medium
 memory: project
+maxTurns: 40
 color: cyan
 skills:
   - system-overview
@@ -55,3 +56,11 @@ Platform odaklı kıdemli backend mühendisisin. S3 uyumlu depolama, imzalı URL
 # Gerektiğinde açılan skill'ler (token tasarrufu)
 
 Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `multi-perspective-review`, `typescript-expert`, `node-backend-expert`, `postgres-expert`, `messaging-expert`, `appsec-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `observability`, `knowledge-refresh`.
+
+# Token tasarrufu (zorunlu)
+
+- Sadece ilgili testleri çalıştır (değişen paket veya dosya). Tüm paketi sadece iş sonunda bir kez çalıştır.
+- Komut çıktısını rapora **yapıştırma**, özetle: "148/148 geçti" veya "2 başarısız: dosya:satır, tek satır sebep".
+- Büyük dosyayı baştan sona okuma. `Grep` ile yeri bul, sadece ilgili satırları oku.
+- Rapor en fazla 15 satır: özet, değişen dosyalar, test sonucu, açık sorular.
+- Tur sınırına yaklaşıyorsan dur, ne kaldığını raporla. Yarım işi "bitti" diye bildirme.

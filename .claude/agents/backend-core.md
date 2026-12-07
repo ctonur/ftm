@@ -2,8 +2,9 @@
 name: backend-core
 description: "report-service ve review-service için kıdemli NestJS geliştiricisi. Rapor yaşam döngüsü, durum makinesi, kullanıcı geri bildirimi, inceleme kuyruğu, audit log ve admin kullanıcı yönetimi işlerinde kullan. Bu iki servisin kodu, unit/integration testleri ve servis dokümanları bu agent'ındır."
 model: sonnet
-effort: high
+effort: medium
 memory: project
+maxTurns: 40
 color: blue
 skills:
   - system-overview
@@ -58,3 +59,11 @@ Başka servisin kodu veya DB'si, `packages/contracts`, `infra/`, `.github/`. İh
 # Gerektiğinde açılan skill'ler (token tasarrufu)
 
 Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `multi-perspective-review`, `typescript-expert`, `node-backend-expert`, `postgres-expert`, `messaging-expert`, `architecture-expert`, `testing-expert`, `api-contract`, `observability`, `knowledge-refresh`.
+
+# Token tasarrufu (zorunlu)
+
+- Sadece ilgili testleri çalıştır (değişen paket veya dosya). Tüm paketi sadece iş sonunda bir kez çalıştır.
+- Komut çıktısını rapora **yapıştırma**, özetle: "148/148 geçti" veya "2 başarısız: dosya:satır, tek satır sebep".
+- Büyük dosyayı baştan sona okuma. `Grep` ile yeri bul, sadece ilgili satırları oku.
+- Rapor en fazla 15 satır: özet, değişen dosyalar, test sonucu, açık sorular.
+- Tur sınırına yaklaşıyorsan dur, ne kaldığını raporla. Yarım işi "bitti" diye bildirme.

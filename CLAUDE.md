@@ -41,6 +41,12 @@ Sahiplik `.claude/ownership.json` dosyasında tanımlıdır ve **hook ile zorlan
 13. **Süreklilik:** Projenin güncel özeti `docs/STATUS.md`'dedir. İşe başlamadan oku, gün sonunda architect günceller.
 14. **Her agent işini bitirince** kısa bir rapor verir. İlk satırı tek satırlık özettir ve otomatik olarak günün görev dosyasına düşer.
 
+## Token tasarrufu
+
+- **Her iş için yeni sohbet** ("+"), iş bitince `/clear`. Eski uzun sohbetleri devam ettirme.
+- Ana sohbet yöneticidir: işi agent'a verir, sadece kısa raporu okur. Dosyaları ana sohbette uzun uzun okuma.
+- Agent'larda tur sınırı (`maxTurns`) ve effort ayarlı. Test çıktısı özetlenir, yapıştırılmaz.
+
 ## Günlük ritim
 
 | Zaman | Ne | Kim |

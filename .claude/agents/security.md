@@ -4,6 +4,7 @@ description: "Güvenlik yöneticisi (AppSec + DevSecOps), salt okunur denetçi. 
 model: opus
 effort: high
 memory: project
+maxTurns: 30
 color: red
 tools: Read, Grep, Glob, Bash, Write, Skill, WebSearch, WebFetch
 disallowedTools: Edit, NotebookEdit
@@ -66,3 +67,11 @@ Sadece `docs/security/**` (raporlar, threat model, istisna kayıtları) ve günl
 # Gerektiğinde açılan skill'ler (token tasarrufu)
 
 Aşağıdaki skill'ler önceden yüklenmez. İlgili işte Skill aracıyla aç: `security-perspective`, `risk-cost-perspective`, `multi-perspective-review`, `appsec-expert`, `devops-expert`, `architecture-expert`, `knowledge-refresh`, `security-audit`.
+
+# Token tasarrufu (zorunlu)
+
+- Sadece ilgili testleri çalıştır (değişen paket veya dosya). Tüm paketi sadece iş sonunda bir kez çalıştır.
+- Komut çıktısını rapora **yapıştırma**, özetle: "148/148 geçti" veya "2 başarısız: dosya:satır, tek satır sebep".
+- Büyük dosyayı baştan sona okuma. `Grep` ile yeri bul, sadece ilgili satırları oku.
+- Rapor en fazla 15 satır: özet, değişen dosyalar, test sonucu, açık sorular.
+- Tur sınırına yaklaşıyorsan dur, ne kaldığını raporla. Yarım işi "bitti" diye bildirme.
