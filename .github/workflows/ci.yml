@@ -35,7 +35,7 @@ jobs:
       - run: npm run docs:check
       - name: SBOM (npm workspace, CycloneDX)
         run: npm run sbom
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: sbom-npm, path: artifacts/sbom-npm.cdx.json, retention-days: 30 }
 
   unit:
@@ -110,5 +110,5 @@ jobs:
           for img in api storage-gateway postgres-postgis; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.0 image --format cyclonedx --quiet "trafik-gozu/$img:ci" > "sbom-$img.cdx.json"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: sbom-images, path: 'sbom-*.cdx.json', retention-days: 30 }
