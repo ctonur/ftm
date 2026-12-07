@@ -91,19 +91,19 @@ jobs:
           docker build --pull -t trafik-gozu/storage-gateway:ci infrastructure/docker/storage-gateway
           docker build --pull -t trafik-gozu/postgres-postgis:ci infrastructure/docker/postgres
       - name: Dockerfile / Compose misconfiguration scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { scan-type: config, scan-ref: ., severity: 'HIGH,CRITICAL', exit-code: '1', skip-dirs: 'node_modules' }
       - name: 'API image – fails on fixable HIGH/CRITICAL (accepted exceptions: .trivyignore.yaml, time-boxed)'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: 'trafik-gozu/api:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', trivyignores: .trivyignore.yaml }
       - name: Storage gateway image – fails on fixable HIGH/CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: 'trafik-gozu/storage-gateway:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1' }
       - name: PostgreSQL image – fails on fixable HIGH/CRITICAL (gosu is skipped, see docs/devops/container-security.md)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: 'trafik-gozu/postgres-postgis:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', skip-files: 'usr/local/bin/gosu' }
       - name: Upstream images (Keycloak, MinIO) – report only; we cannot patch them, we pin and track them
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: 'quay.io/keycloak/keycloak:26.8.2', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '0' }
       - name: Image SBOMs (CycloneDX)
         run: |
