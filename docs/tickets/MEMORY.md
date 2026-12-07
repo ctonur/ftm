@@ -1,0 +1,1 @@
+- [Monolit sahiplik boşlukları](ownership-gaps-monolith.md) — reports/ yolu backend-core'un; sharp ile çevrimdışı EXIF doğrulama; integration test kısıtı

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ErrorCode } from '../common/errors.js';
 import { EvidenceStorageService, isPreconditionFailed } from './evidence-storage.service.js';
+import { type FileTime, mp4FileTime, readJpegFileTime } from './file-time.js';
 import { SNIFF_BYTES, formatMatchesDeclared, sniffFormat } from './media-inspection.js';
 import { MediaParseError, readMp4Info } from './mp4-duration.js';
 
@@ -28,6 +29,12 @@ export interface VerificationResult {
   width: number | null;
   height: number | null;
   fps: number | null;
+  /**
+   * Capture time claimed by the file itself (EXIF DateTimeOriginal / mvhd creation_time), read from the verified bytes
+   * (gps-and-time §6.4). `source: 'none'` = inspected, nothing usable; `null` = not inspected (PNG/WebP/HEIC).
+   * Persisting it is the reports module's job (evidence.metadata_* columns, TG-0029).
+   */
+  fileTime: FileTime | null;
 }
 
 /** Tolerance for container rounding when comparing a measured duration with the category limit. */
@@ -54,6 +61,7 @@ export class VerificationFailure extends Error {
  *   2. SHA-256 of the stored bytes equals the hash computed on the device (chain of custody)
  *   3. leading bytes match the declared format (no renamed executables/HTML)
  *   4. videos: duration read from the container (mvhd) is within the category limit
+ *      (the file-claimed capture time is read as a by-product and never rejects: gps-and-time §6.4)
  *   5. server-side copy pinned to the verified ETag (an overwrite after step 2 makes the copy fail)
  * The bytes are never modified: EXIF and all other metadata stay exactly as uploaded.
  */
@@ -102,12 +110,14 @@ export class EvidenceVerifierService {
     }
 
     let durationMs: number | null = null;
+    let fileTime: FileTime | null = null;
     let dims: { width: number | null; height: number | null; fps: number | null } = { width: null, height: null, fps: null };
     if (input.kind === 'VIDEO') {
       try {
         const mp4 = await readMp4Info((o, l) => this.storage.readStagingRange(input.stagingKey, o, l), size);
         durationMs = mp4.durationMs;
         dims = { width: mp4.width, height: mp4.height, fps: mp4.fps };
+        fileTime = mp4FileTime(mp4.creationTimeQuickTimeSeconds);
       } catch (err) {
         if (!(err instanceof MediaParseError)) throw err;
         throw new VerificationFailure(
@@ -127,6 +137,9 @@ export class EvidenceVerifierService {
       }
     }
 
+    // Same bytes whose SHA-256 just matched. Never throws: unreadable EXIF is `none`, not a rejection (§6.4 rule 5).
+    if (detected === 'image/jpeg') fileTime = await readJpegFileTime((o, l) => this.storage.readStagingRange(input.stagingKey, o, l), size);
+
     try {
       const { versionId } = await this.storage.promoteToEvidence(input.stagingKey, input.evidenceKey, info.etag, input.mimeType, {
         'report-id': input.reportId,
@@ -134,7 +147,7 @@ export class EvidenceVerifierService {
         'upload-id': input.uploadId,
         sha256,
       });
-      return { sha256, sizeBytes: size, versionId, durationMs, ...dims };
+      return { sha256, sizeBytes: size, versionId, durationMs, ...dims, fileTime };
     } catch (err) {
       if (isPreconditionFailed(err)) {
         throw new VerificationFailure(

@@ -105,7 +105,7 @@ describe('readMp4Info (resolution and frame rate from the container headers)', (
 
   it('reads width, height and fps of the video track', async () => {
     const f = buildMp4({ durationMs: 10_000, video: { width: 1920, height: 1080, fps: 30 }, moovAtEnd: true });
-    await expect(info(f)).resolves.toEqual({ durationMs: 10_000, width: 1920, height: 1080, fps: 30 });
+    await expect(info(f)).resolves.toEqual({ durationMs: 10_000, width: 1920, height: 1080, fps: 30, creationTimeQuickTimeSeconds: null });
   });
 
   it.each([
@@ -130,7 +130,7 @@ describe('readMp4Info (resolution and frame rate from the container headers)', (
   });
 
   it('returns nulls (not guesses) when the file has no video track', async () => {
-    expect(await info(buildMp4({ durationMs: 3000 }))).toEqual({ durationMs: 3000, width: null, height: null, fps: null });
+    expect(await info(buildMp4({ durationMs: 3000 }))).toEqual({ durationMs: 3000, width: null, height: null, fps: null, creationTimeQuickTimeSeconds: null });
   });
 
   it('keeps readMp4DurationMs working', async () => {

@@ -1,4 +1,5 @@
 import type { CategoryRules } from '@trafik-gozu/validation';
+import type { PermissionAccuracy, PermissionStatus } from '@/features/location/permission';
 import { instant, isoWithOffset } from './time';
 
 /** Evidence captured by the user with the in-app camera. `uri` may point to a temporary file (camera cache). */
@@ -37,10 +38,25 @@ export interface DraftEvidence extends Omit<PickedMedia, 'uri'> {
 export interface DraftLocation {
   latitude: number;
   longitude: number;
+  /** Device GPS accuracy (metres). Absent for manual points. */
   accuracyM?: number;
-  capturedAt: string;
+  /** Device clock at the GPS fix. Absent for manual points (a chosen point is not a fix). */
+  capturedAt?: string;
   /** Android reports mock-location providers; shown as a warning, never silently used. */
   mocked?: boolean;
+  /** Where the coordinate came from. Absent on drafts saved before Phase 6 = device GPS. */
+  source?: 'device_gps' | 'manual';
+  /** Foreground permission when this location was captured / chosen (client claim). */
+  permissionStatus?: PermissionStatus;
+  /** Precise / approximate authorization (client claim). */
+  permissionAccuracy?: PermissionAccuracy;
+  /** `fresh` = new fix, `last_known` = the OS's cached position (TG-0034). Only for `device_gps`. */
+  fixKind?: 'fresh' | 'last_known';
+  /**
+   * Manual correction only: the device's own GPS point at that moment (if there was one). Sent once so the server can
+   * measure the distance; the server never stores it. Removed with the draft after submission.
+   */
+  deviceFix?: { latitude: number; longitude: number };
 }
 
 export type SubmissionPhase = 'creating' | 'uploading' | 'submitting' | 'submitted' | 'failed';

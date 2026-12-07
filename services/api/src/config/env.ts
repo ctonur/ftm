@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUrl, Matches, Max, Min, validateSync } from 'class-validator';
 
 const urlOpts = { require_tld: false, require_protocol: true, protocols: ['http', 'https'] };
@@ -105,6 +105,19 @@ export class EnvironmentVariables {
   @Min(1)
   @Max(100)
   DATABASE_POOL_MAX = 10;
+
+  // ---- Report time hints ----
+
+  /**
+   * Threshold (seconds) above which the derived `clock_skew` time warning is shown to reviewers
+   * (|server receive time - device capture time|). Optional; blank or unset = 300. Must be an integer >= 0
+   * (0 = warn on any skew). Invalid values stop the app at startup instead of silently falling back.
+   * Not to be confused with the 5-minute tolerance for future timestamps (`CLOCK_SKEW_MS` in ReportsService).
+   */
+  @Transform(({ value }) => (value === undefined || (typeof value === 'string' && value.trim() === '') ? 300 : Number(value)))
+  @IsInt()
+  @Min(0)
+  CLOCK_SKEW_WARNING_SEC = 300;
 
   // ---- Observability (docs/observability/observability-architecture.md) ----
 

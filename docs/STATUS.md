@@ -36,6 +36,15 @@ Güncel liste: [tickets/BOARD.md](tickets/BOARD.md). Öncelik sırası:
 4. **TG-0025 (mobile), TG-0026 (backend-platform):** Galeriyi kapatma, API üzerinden yüklemeyi kapatma
 5. **Faz 6 (GPS, tarih ve zaman):** TG-0028 → TG-0029/0030/0031 → TG-0032. Plan: `docs/phases/phase-6-gps-time.md`
 
+## Faz 6 durumu (2026-12-06 akşam, commit EDİLMEDİ)
+
+- `review`: TG-0029 (API), TG-0030 + TG-0034 (mobil), TG-0040 (sürüm 0.7.0), TG-0041 (testler `test/` altına taşındı)
+- `blocked`: TG-0031 (DB yazımı → TG-0037), TG-0035 (önce TG-0036 architect taslağı), TG-0042 (canlı API 0.6.0 imajında; imaj yeniden kurulmalı)
+- Doğrulanmadı: son sürümle entegrasyon testleri (DB kapalı), `docs:check` FAIL (`docs/tickets/MEMORY.md` kırık link)
+- Devam sırası: 1) `tg-api` imajını yeniden kur (insan) 2) TG-0042 3) entegrasyon testleri 4) kırık linki düzelt 5) ticket bazında commit
+- Açık kararlar: TG-0036 soruları, MapLibre kurulumu, `expo-image-picker` kaldırma, tile biçimi (raster/vektör)
+- Dağıtım sırası: önce API, sonra mobil (API bilinmeyen alanı 400 ile reddediyor)
+
 ## Açık kararlar (insan bekleniyor)
 
 | Konu | Ticket | Etkisi |

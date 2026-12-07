@@ -1,4 +1,6 @@
 import { ApiError, type ApiClient, type CreateReportInput, type EvidenceMetadata, type ReportDetail, type UploadAuthorization } from '@trafik-gozu/api-client';
+import { buildLocationInput, type ReportLocationInput } from './locationPayload';
+import { deviceTimeZone } from './time';
 import { incidentAtOf, type DraftEvidence, type ReportDraft, type SubmissionErrorCode, type SubmissionState } from './types';
 
 /**
@@ -160,20 +162,17 @@ async function runSubmission(
     if (state.serverReportId) {
       report = await retrying(deps, () => deps.api.getReport(state.serverReportId!));
     } else {
-      const input: CreateReportInput = {
-          category: draft.category,
-          incidentAt: incidentAtOf(draft),
-          ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
-          location: {
-            latitude: draft.location!.latitude,
-            longitude: draft.location!.longitude,
-            ...(draft.location!.accuracyM !== undefined ? { accuracyM: draft.location!.accuracyM } : {}),
-            // Provenance as REPORTED by the device; the platform never verifies it (docs/location/gps-and-time.md).
-            source: 'device_gps' as const,
-            capturedAt: draft.location!.capturedAt,
-            ...(draft.location!.mocked !== undefined ? { mockProvider: draft.location!.mocked } : {}),
-          },
-          evidence: evidence.map(evidenceMetadata),
+      const timeZone = deviceTimeZone();
+      // Phase 6 fields are not in api-client's CreateReportInput yet (TG-0039): extend the type, the body is serialised as is.
+      const input: CreateReportInput & { location: ReportLocationInput; deviceTimezone?: string } = {
+        category: draft.category,
+        incidentAt: incidentAtOf(draft),
+        ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
+        // Provenance as REPORTED by the device; the platform never verifies it (docs/location/gps-and-time.md).
+        location: buildLocationInput(draft.location!),
+        // IANA zone of the device when sending (supplementary; the offset inside incidentAt stays primary). Omitted if unknown.
+        ...(timeZone ? { deviceTimezone: timeZone } : {}),
+        evidence: evidence.map(evidenceMetadata),
       };
       report = await retrying(deps, () => deps.api.createReport(input, state.idempotencyKey));
     }

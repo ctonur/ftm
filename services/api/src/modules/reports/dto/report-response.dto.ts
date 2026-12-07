@@ -13,6 +13,21 @@ export class LocationResponseDto {
   @ApiPropertyOptional({ nullable: true, type: String }) address: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) city: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) district: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, enum: ['granted', 'denied', 'undetermined'], description: 'Client-reported permission state; null = not reported.' })
+  permissionStatus: 'granted' | 'denied' | 'undetermined' | null;
+  @ApiPropertyOptional({ nullable: true, type: String, enum: ['precise', 'approximate', 'unknown'], description: 'Client-reported accuracy authorization; null = not reported.' })
+  permissionAccuracy: 'precise' | 'approximate' | 'unknown' | null;
+  @ApiPropertyOptional({ nullable: true, type: String, enum: ['fresh', 'last_known'], description: 'Client-reported fix kind (device_gps only); null = not reported or not applicable.' })
+  fixKind: 'fresh' | 'last_known' | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: 'integer',
+    minimum: 0,
+    example: 37,
+    description:
+      'Computed by the SERVER (ST_Distance, metres, rounded) between the manual point and the device fix sent with it. Only for source=manual with deviceFix; null otherwise. The device point itself is not stored.',
+  })
+  deviceFixDistanceM: number | null;
 }
 
 export class EvidenceResponseDto {
@@ -67,6 +82,26 @@ export class ReportResponseDto extends ReportSummaryResponseDto {
   @ApiPropertyOptional({ type: LocationResponseDto, nullable: true }) location: LocationResponseDto | null;
   @ApiProperty({ type: [EvidenceResponseDto] }) evidence: EvidenceResponseDto[];
   @ApiProperty({ type: [StatusHistoryResponseDto] }) statusHistory: StatusHistoryResponseDto[];
+  @ApiPropertyOptional({ nullable: true, type: String, example: 'Europe/Istanbul', description: 'IANA time zone as sent by the client; null = not reported.' })
+  deviceTimezone: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: 'integer',
+    example: 4,
+    description:
+      'Measured by the SERVER once, when the draft was created: X-Client-Time minus server receipt time, seconds (positive = device clock ahead). ' +
+      'Includes network latency. Not changed by idempotent replays, PATCH or submit. null = header not sent.',
+  })
+  clockSkewSec: number | null;
+  @ApiProperty({
+    enum: ['clock_skew', 'timezone_offset_mismatch'],
+    isArray: true,
+    example: [],
+    description:
+      'Derived at read time, not stored. clock_skew: |clockSkewSec| above the configured threshold. timezone_offset_mismatch: the offset of deviceTimezone at incidentAt differs ' +
+      'from incidentUtcOffsetMinutes. Hints for reviewers, never a verdict. Always present (may be empty); clients must ignore unknown values.',
+  })
+  timeWarnings: ('clock_skew' | 'timezone_offset_mismatch')[];
   @ApiProperty({ format: 'date-time', description: 'Server receipt time of the draft' }) createdAt: string;
   @ApiProperty({ format: 'date-time' }) updatedAt: string;
 }

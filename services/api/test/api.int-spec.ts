@@ -60,7 +60,7 @@ describe('GET /api/v1/health', () => {
     const res = await http().get('/api/v1/health').expect(200);
     expect(res.body.data).toMatchObject({
       status: 'ok',
-      version: '0.6.0',
+      version: '0.7.0',
       checks: { database: { status: 'up' }, postgis: { status: 'up', version: expect.stringMatching(/^3\./) }, storage: { status: 'up' } },
     });
     expect(res.body.meta.correlationId).toBe(res.headers['x-correlation-id']);
@@ -453,7 +453,7 @@ describe('Swagger / OpenAPI', () => {
   it('serves an OpenAPI document describing every endpoint', async () => {
     const res = await http().get('/api/docs/openapi.json').expect(200);
     expect(res.body.openapi).toMatch(/^3\./);
-    expect(res.body.info).toMatchObject({ title: 'Trafik Gözü API', version: '0.6.0' });
+    expect(res.body.info).toMatchObject({ title: 'Trafik Gözü API', version: '0.7.0' });
     expect(Object.keys(res.body.paths).sort()).toEqual([
       '/api/v1/categories',
       '/api/v1/health',

@@ -1,6 +1,7 @@
 import type { Params } from 'nestjs-pino';
 import { genReqId } from '../http/correlation-id.js';
 import type { TraceContext } from '../http/trace-context.js';
+import { COORDINATE_REDACT_PATHS, errSerializer, scrubUrl } from './redact.js';
 
 /**
  * Structured JSON logs (pino). Every request log line carries `correlationId`.
@@ -31,11 +32,15 @@ export function buildLoggerParams(env: { NODE_ENV: string; LOG_LEVEL: string; LO
           '*.password',
           '*.token',
           '*.email',
+          // Raw coordinates are personal data (Phase 6 rule 7). Coordinates inside TEXT (tg_point() DB errors, WKT) are
+          // handled by the `err` serializer and the `url` scrub below.
+          ...COORDINATE_REDACT_PATHS,
         ],
         censor: '[REDACTED]',
       },
       serializers: {
-        req: (req: { id: string; method: string; url: string }) => ({ method: req.method, url: req.url }),
+        req: (req: { id: string; method: string; url: string }) => ({ method: req.method, url: scrubUrl(req.url) }),
+        err: errSerializer,
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
       customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),

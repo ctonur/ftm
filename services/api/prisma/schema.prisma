@@ -160,6 +160,14 @@ model Location {
   capturedAt DateTime?                            @map("captured_at") @db.Timestamptz(3)
   /// Android reports mock-location providers; null = unknown. A flag for reviewers, not proof of anything.
   mockProviderDetected Boolean?                   @map("mock_provider_detected")
+  /// Faz 6 (client claim): foreground location permission. granted | denied | undetermined (VARCHAR + CHECK). Null = not reported.
+  permissionStatus     String?                    @map("permission_status") @db.VarChar(16)
+  /// Faz 6 (client claim): precise | approximate | unknown (VARCHAR + CHECK). Null = not reported.
+  permissionAccuracy   String?                    @map("permission_accuracy") @db.VarChar(16)
+  /// Faz 6 (client claim, device_gps only): fresh | last_known (VARCHAR + CHECK). Null = not reported.
+  fixKind              String?                    @map("fix_kind") @db.VarChar(16)
+  /// Faz 6 (SERVER-measured): metres between a manual point and the device fix sent with it. The device point itself is never stored.
+  deviceFixDistanceM   Int?                       @map("device_fix_distance_m")
   address   String?                               @db.VarChar(500)
   city      String?                               @db.VarChar(100)
   district  String?                               @db.VarChar(100)
@@ -186,6 +194,10 @@ model Report {
   incidentAt      DateTime     @map("incident_at") @db.Timestamptz(3)
   /// UTC offset (minutes) of the incident time as the client sent it, e.g. 180 for +03:00. Null = not recorded.
   incidentUtcOffsetMin Int?    @map("incident_utc_offset_min") @db.SmallInt
+  /// Faz 6 (client claim): IANA time zone of the device when the draft was sent. Supplementary; the offset stays primary. Null = not reported.
+  deviceTimezone  String?      @map("device_timezone") @db.VarChar(64)
+  /// Faz 6 (SERVER-measured, once, at draft creation): X-Client-Time minus server receipt time, seconds (positive = device clock ahead).
+  clockSkewSec    Int?         @map("clock_skew_sec")
   locationId      String?      @unique @map("location_id") @db.Uuid
   /// Optimistic concurrency token, incremented on every update.
   version         Int          @default(1)
@@ -237,6 +249,12 @@ model Evidence {
   width            Int?
   height           Int?
   fps              Decimal?   @db.Decimal(7, 3)
+  /// Faz 6 (SERVER, TG-0031): capture time the verified original file claims (EXIF DateTimeOriginal / QuickTime mvhd). Null = not inspected.
+  metadataCapturedAt            DateTime? @map("metadata_captured_at") @db.Timestamptz(3)
+  /// Faz 6: offset (minutes) from EXIF OffsetTimeOriginal. Null when the file has none (always null for quicktime_mvhd).
+  metadataCapturedUtcOffsetMin  Int?      @map("metadata_captured_utc_offset_min") @db.SmallInt
+  /// Faz 6: exif_original | quicktime_mvhd | none (VARCHAR + CHECK). none = inspected, no usable time. Null = not inspected.
+  metadataTimeSource            String?   @map("metadata_time_source") @db.VarChar(16)
 
   report      Report               @relation(fields: [reportId], references: [id], onDelete: Cascade)
   uploads     EvidenceUpload[]

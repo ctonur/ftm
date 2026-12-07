@@ -81,6 +81,16 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: '1000' })).toThrow(/DATABASE_POOL_MAX/);
   });
 
+  it('validates CLOCK_SKEW_WARNING_SEC: optional, integer >= 0, default 300, invalid fails loudly', () => {
+    expect(validateEnv(base).CLOCK_SKEW_WARNING_SEC).toBe(300);
+    expect(validateEnv({ ...base, CLOCK_SKEW_WARNING_SEC: '' }).CLOCK_SKEW_WARNING_SEC).toBe(300);
+    expect(validateEnv({ ...base, CLOCK_SKEW_WARNING_SEC: '60' }).CLOCK_SKEW_WARNING_SEC).toBe(60);
+    expect(validateEnv({ ...base, CLOCK_SKEW_WARNING_SEC: '0' }).CLOCK_SKEW_WARNING_SEC).toBe(0);
+    for (const bad of ['-1', '1.5', 'abc', 'NaN']) {
+      expect(() => validateEnv({ ...base, CLOCK_SKEW_WARNING_SEC: bad })).toThrow(/CLOCK_SKEW_WARNING_SEC/);
+    }
+  });
+
   it('refuses the removed X-User-Id dev header setting (no silent fallback)', () => {
     expect(() => validateEnv({ ...base, AUTH_DEV_HEADER_ENABLED: 'false' })).toThrow(/was removed/);
   });

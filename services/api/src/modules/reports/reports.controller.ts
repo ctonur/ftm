@@ -19,6 +19,7 @@ import { ErrorResponse, type Paginated } from '../common/dto/api-response.js';
 import { CurrentActor, Roles } from '../auth/auth.decorators.js';
 import { WriteRateLimit } from '../common/rate-limit/rate-limit.js';
 import type { Actor } from '../auth/auth.guard.js';
+import { CLIENT_TIME_HEADER, CLIENT_TIME_MAX_LENGTH } from './report-time.js';
 import { CreateReportDto, IDEMPOTENCY_HEADER, ListReportsQueryDto, UpdateReportDto } from './dto/report-request.dto.js';
 import {
   ReportEnvelope,
@@ -67,6 +68,14 @@ export class ReportsController {
       'Then upload each evidence file (POST …/evidence/{id}/uploads → PUT to the presigned URL → POST …/complete) and finally POST …/submit.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Client-generated UUID, one per logical report' })
+  @ApiHeader({
+    name: 'X-Client-Time',
+    required: false,
+    description:
+      'Device clock at send time, ISO-8601 with offset (Z allowed). Used once to measure clockSkewSec when the draft is created. Missing = clockSkewSec null; ' +
+      'malformed or without offset = 400 VALIDATION_FAILED. Not part of the Idempotency-Key payload comparison.',
+    schema: { type: 'string', maxLength: CLIENT_TIME_MAX_LENGTH, example: '2026-12-06T10:15:00.000+03:00' },
+  })
   @ApiCreatedResponse({ type: ReportEnvelope, description: 'Draft created' })
   @ApiOkResponse({ type: ReportEnvelope, description: 'Replay of an earlier request with the same Idempotency-Key' })
   @ApiBadRequestResponse({ type: ErrorResponse })
@@ -74,10 +83,11 @@ export class ReportsController {
   async create(
     @Body() dto: CreateReportDto,
     @Headers(IDEMPOTENCY_HEADER) idempotencyKey: string | undefined,
+    @Headers(CLIENT_TIME_HEADER) clientTime: string | undefined,
     @CurrentActor() actor: Actor,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ReportResponseDto> {
-    const { report, created } = await this.reports.create(dto, actor, idempotencyKey);
+    const { report, created } = await this.reports.create(dto, actor, idempotencyKey, clientTime);
     res.status(created ? HttpStatus.CREATED : HttpStatus.OK);
     return report;
   }

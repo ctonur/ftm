@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Prisma, ViolationCategory } from '../../generated/prisma/client.js';
 import { Paginated } from '../common/dto/api-response.js';
 import { parseInstant } from '../common/time.js';
@@ -15,8 +16,16 @@ import { EvidenceUploadService } from './evidence-upload.service.js';
 import type { CreateReportDto, EvidenceMetadataDto, ListReportsQueryDto, LocationInputDto, UpdateReportDto } from './dto/report-request.dto.js';
 import type { ReportResponseDto, ReportSummaryResponseDto } from './dto/report-response.dto.js';
 import { assertTransitionAllowed } from './report-status.policy.js';
+import {
+  computeClockSkewSec,
+  deriveTimeWarnings,
+  isKnownTimeZone,
+  parseClientTime,
+  parseClockSkewWarningSec,
+} from './report-time.js';
 import { CONTENT_EDITABLE, MAX_INCIDENT_AGE_DAYS, fromDbStatus, isReviewer, toDbStatus } from './report.constants.js';
 
+/** Tolerance for timestamps slightly in the FUTURE (device clock a little ahead). Not the same as CLOCK_SKEW_WARNING_SEC (reviewer hint threshold). */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,12 +61,25 @@ export class ReportsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly metrics: MetricsService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.clockSkewWarningSec = parseClockSkewWarningSec(config.get<string>('CLOCK_SKEW_WARNING_SEC'));
+  }
+
+  /** `CLOCK_SKEW_WARNING_SEC` (default 300): threshold for the derived `clock_skew` time warning. */
+  private readonly clockSkewWarningSec: number;
 
   // ------------------------------------------------------------------ create (DRAFT)
 
-  async create(dto: CreateReportDto, actor: Actor, idempotencyKey: string | undefined): Promise<CreateResult> {
+  /**
+   * @param clientTime raw `X-Client-Time` header (device clock at send time). Measured ONCE, when the draft is created (201):
+   *                   an idempotent replay (200) never changes the stored `clockSkewSec`.
+   */
+  async create(dto: CreateReportDto, actor: Actor, idempotencyKey: string | undefined, clientTime?: string): Promise<CreateResult> {
+    const receivedAt = new Date();
     const key = requireIdempotencyKey(idempotencyKey);
+    const clockSkewSec = measureClockSkew(clientTime, receivedAt);
+    requireKnownTimeZone(dto.deviceTimezone);
     const category = await this.categories.requireEnabled(dto.category);
     validateEvidenceAgainstCategory(dto.evidence, category);
     const incident = parseIncidentAt(dto.incidentAt, 'incidentAt');
@@ -83,6 +105,8 @@ export class ReportsService {
             description: dto.description ?? null,
             incidentAt: incident.date,
             incidentUtcOffsetMin: incident.offsetMinutes,
+            deviceTimezone: dto.deviceTimezone ?? null,
+            clockSkewSec,
             locationId,
           },
         });
@@ -253,7 +277,7 @@ export class ReportsService {
   async getById(id: string, actor: Actor): Promise<ReportResponseDto> {
     const report = await this.findVisible(id, actor, this.prisma);
     const locations = await this.locations.findByIds(report.locationId ? [report.locationId] : []);
-    return toDetail(report, report.locationId ? locations.get(report.locationId) : undefined);
+    return toDetail(report, report.locationId ? locations.get(report.locationId) : undefined, this.clockSkewWarningSec);
   }
 
   // ------------------------------------------------------------------ update (content in DRAFT, review decisions)
@@ -433,6 +457,7 @@ function toLocationInput(dto: LocationInputDto): LocationInput {
     }
     capturedAt = parsed.date;
   }
+  assertLocationConsistency(dto);
   return {
     latitude: dto.latitude,
     longitude: dto.longitude,
@@ -443,7 +468,53 @@ function toLocationInput(dto: LocationInputDto): LocationInput {
     ...(dto.address !== undefined ? { address: dto.address } : {}),
     ...(dto.city !== undefined ? { city: dto.city } : {}),
     ...(dto.district !== undefined ? { district: dto.district } : {}),
+    ...(dto.permissionStatus !== undefined ? { permissionStatus: dto.permissionStatus } : {}),
+    ...(dto.permissionAccuracy !== undefined ? { permissionAccuracy: dto.permissionAccuracy } : {}),
+    ...(dto.fixKind !== undefined ? { fixKind: dto.fixKind } : {}),
+    ...(dto.deviceFix !== undefined ? { deviceFix: { latitude: dto.deviceFix.latitude, longitude: dto.deviceFix.longitude } } : {}),
   };
+}
+
+/**
+ * Faz 6 cross-field rules (docs/location/gps-and-time.md section 6.2). A correctly working client cannot produce these
+ * combinations, so they are rejected (400 VALIDATION_FAILED) instead of stored and flagged. Messages never repeat the
+ * submitted values (coordinates must not reach logs or responses).
+ */
+function assertLocationConsistency(dto: LocationInputDto): void {
+  const problems: { field: string; message: string }[] = [];
+  if (dto.source === 'device_gps' && dto.permissionStatus !== undefined && dto.permissionStatus !== 'granted') {
+    problems.push({ field: 'location.permissionStatus', message: "permissionStatus must be 'granted' when source is device_gps" });
+  }
+  if (dto.permissionAccuracy !== undefined && dto.permissionAccuracy !== 'unknown' && dto.permissionStatus !== 'granted') {
+    problems.push({ field: 'location.permissionAccuracy', message: "permissionAccuracy must be omitted or 'unknown' unless permissionStatus is 'granted'" });
+  }
+  if (dto.fixKind !== undefined && dto.source !== 'device_gps') {
+    problems.push({ field: 'location.fixKind', message: 'fixKind is only allowed when source is device_gps' });
+  }
+  if (dto.deviceFix !== undefined && dto.source !== 'manual') {
+    problems.push({ field: 'location.deviceFix', message: 'deviceFix is only allowed when source is manual' });
+  }
+  if (problems.length > 0) throw new AppException(ErrorCode.VALIDATION_FAILED, 'Request validation failed.', HttpStatus.BAD_REQUEST, problems);
+}
+
+/** `X-Client-Time` → `clockSkewSec` (null when the header is absent). A malformed value is a client bug: 400, not silently ignored. */
+function measureClockSkew(header: string | undefined, receivedAt: Date): number | null {
+  if (header === undefined) return null;
+  const clientTime = parseClientTime(header.trim());
+  if (!clientTime) {
+    throw new AppException(ErrorCode.VALIDATION_FAILED, 'Request validation failed.', HttpStatus.BAD_REQUEST, [
+      { field: 'X-Client-Time', message: 'X-Client-Time must be an ISO-8601 date-time with an offset, e.g. 2026-12-06T10:15:00.000+03:00 (Z allowed)' },
+    ]);
+  }
+  return computeClockSkewSec(clientTime, receivedAt);
+}
+
+function requireKnownTimeZone(timeZone: string | undefined): void {
+  if (timeZone !== undefined && !isKnownTimeZone(timeZone)) {
+    throw new AppException(ErrorCode.VALIDATION_FAILED, 'Request validation failed.', HttpStatus.BAD_REQUEST, [
+      { field: 'deviceTimezone', message: 'deviceTimezone is not a known IANA time zone' },
+    ]);
+  }
 }
 
 function versionConflict(currentVersion?: number): AppException {
@@ -477,13 +548,33 @@ function toSummary(r: ReportRow, loc?: LocationView): ReportSummaryResponseDto {
   };
 }
 
-function toDetail(r: ReportWithDetail, loc?: LocationView): ReportResponseDto {
+function toDetail(r: ReportWithDetail, loc: LocationView | undefined, clockSkewWarningSec: number): ReportResponseDto {
   return {
     ...toSummary(r, loc),
     description: r.description,
     location: loc
-      ? { latitude: loc.latitude, longitude: loc.longitude, accuracyM: loc.accuracyM, source: loc.source, capturedAt: loc.capturedAt, mockProvider: loc.mockProvider, address: loc.address, city: loc.city, district: loc.district }
+      ? {
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          accuracyM: loc.accuracyM,
+          source: loc.source,
+          capturedAt: loc.capturedAt,
+          mockProvider: loc.mockProvider,
+          address: loc.address,
+          city: loc.city,
+          district: loc.district,
+          permissionStatus: loc.permissionStatus,
+          permissionAccuracy: loc.permissionAccuracy,
+          fixKind: loc.fixKind,
+          deviceFixDistanceM: loc.deviceFixDistanceM,
+        }
       : null,
+    deviceTimezone: r.deviceTimezone,
+    clockSkewSec: r.clockSkewSec,
+    timeWarnings: deriveTimeWarnings(
+      { clockSkewSec: r.clockSkewSec, deviceTimezone: r.deviceTimezone, incidentAt: r.incidentAt, incidentUtcOffsetMin: r.incidentUtcOffsetMin },
+      clockSkewWarningSec,
+    ),
     evidence: r.evidence.map((e) => EvidenceService.toView(e)),
     statusHistory: r.statusHistory.map((h) => ({
       fromStatus: h.fromStatus ? fromDbStatus(h.fromStatus) : null,

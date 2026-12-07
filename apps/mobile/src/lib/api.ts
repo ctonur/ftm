@@ -1,7 +1,8 @@
-import { createApiClient } from '@trafik-gozu/api-client';
+import { API_PREFIX, createApiClient } from '@trafik-gozu/api-client';
 import { getOidcSession } from '@/features/auth/session';
 import { useAuthStore } from '@/stores/authStore';
 import { config } from './config';
+import { withClientTime } from './clientTime';
 
 /**
  * Authenticated API client. Access tokens come from the OIDC session (refreshed shortly before
@@ -10,6 +11,8 @@ import { config } from './config';
  */
 export const api = createApiClient({
   baseUrl: config.apiBaseUrl,
+  // Resolve `fetch` per call so test doubles installed later are honoured.
+  fetchImpl: withClientTime((input, init) => fetch(input, init), `${config.apiBaseUrl.replace(/\/+$/, '')}${API_PREFIX}`),
   getAccessToken: async () => {
     try {
       return await getOidcSession().getAccessToken();

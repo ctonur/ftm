@@ -1,1 +1,1 @@
-- [Mobil kod yeri](project-mobile-layout.md) — ftm'de tek uygulama apps/mobile (mobile-user/admin ayrımı henüz yok); komutlar ve tuzaklar
+- [Faz 6 mobil kararları](project_phase6_mobile_decisions.md) — yerel tile-only harita, X-Client-Time sarmalayıcı, api-client boşluğu (TG-0039), dağıtım sırası

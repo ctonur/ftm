@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
@@ -9,12 +9,15 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { EvidenceThumb } from '@/components/EvidenceThumb';
+import { LocationPickerModal } from '@/components/LocationPickerModal';
 import { canEditEvidence } from '@/features/report/submission';
 import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import { useDraftStore } from '@/features/report/draftStore';
-import { captureLocation } from '@/features/report/location';
-import { incidentAtOf } from '@/features/report/types';
+import { getMapProvider } from '@/features/location/mapProvider';
+import type { PermissionInfo } from '@/features/location/permission';
+import { captureLocation, manualLocation } from '@/features/report/location';
+import { incidentAtOf, type DraftLocation } from '@/features/report/types';
 import { colors, MIN_TOUCH, radius, spacing, typography } from '@/theme';
 
 const formSchema = z.object({ description: descriptionSchema });
@@ -36,6 +39,11 @@ export function DraftEditorScreen() {
   const { removeEvidence, setDescription, setLocation, discard } = useDraftStore.getState();
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<Notice>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Permission state of THIS session, reported together with a manually chosen point (also when it was denied).
+  const [permission, setPermission] = useState<PermissionInfo | undefined>(undefined);
+  // Local tile server only; null = no map configured (the manual picker is then not offered).
+  const mapProvider = useMemo(() => getMapProvider(), []);
 
   const { control, handleSubmit, formState } = useForm<Form>({
     resolver: zodResolver(formSchema),
@@ -49,17 +57,25 @@ export function DraftEditorScreen() {
     setLocationNotice(null);
     const res = await captureLocation();
     setLocating(false);
-    if (res.status === 'ok') await setLocation(draft.id, res.location);
-    else if (res.status === 'denied') {
+    if (res.status === 'ok') {
+      setPermission({ status: res.location.permissionStatus ?? 'granted', accuracy: res.location.permissionAccuracy ?? 'unknown' });
+      await setLocation(draft.id, res.location);
+      return;
+    }
+    setPermission(res.permission);
+    // No coordinate is ever made up: without a fix the location stays empty and the user chooses on the map.
+    const choose = mapProvider ? ' Ya da konumu haritadan seçin.' : '';
+    if (res.status === 'denied') {
       setLocationNotice({
         tone: 'error',
-        text: res.canAskAgain
-          ? 'Konum izni verilmedi. Bildirimin yerini eklemek için izin vermeniz gerekiyor.'
-          : 'Konum izni kapalı. Ayarlar’dan Trafik Gözü için konum iznini açın.',
+        text:
+          (res.canAskAgain
+            ? 'Konum izni verilmedi. Bildirimin yerini otomatik eklemek için izin verebilirsiniz.'
+            : 'Konum izni kapalı. Ayarlar’dan Trafik Gözü için konum iznini açabilirsiniz.') + choose,
         settings: !res.canAskAgain,
       });
-    } else setLocationNotice({ tone: 'error', text: 'Konum alınamadı. Açık alanda tekrar deneyin.' });
-  }, [draft, setLocation]);
+    } else setLocationNotice({ tone: 'error', text: `Konum alınamadı. Açık alanda tekrar deneyin.${choose}` });
+  }, [draft, setLocation, mapProvider]);
 
   // Capture location once when the editor opens (if not yet captured).
   useEffect(() => {
@@ -80,6 +96,7 @@ export function DraftEditorScreen() {
   // the report is submitted (and nothing is uploading) so a refused file can be replaced.
   const locked = Boolean(draft.submission);
   const evidenceEditable = canEditEvidence(draft);
+  const hint = locationHint(draft.location, Boolean(mapProvider));
   const rejectedCount = draft.evidence.filter((e) => e.rejected).length;
 
   const confirmDiscard = () =>
@@ -184,18 +201,38 @@ export function DraftEditorScreen() {
           <ListRow
             icon="location"
             title={`${draft.location.latitude.toFixed(5)}, ${draft.location.longitude.toFixed(5)}`}
-            subtitle={draft.location.accuracyM !== undefined ? `Doğruluk ±${Math.round(draft.location.accuracyM)} m` : undefined}
+            subtitle={
+              draft.location.source === 'manual'
+                ? 'Haritadan seçildi'
+                : draft.location.accuracyM !== undefined
+                  ? `Doğruluk ±${Math.round(draft.location.accuracyM)} m`
+                  : undefined
+            }
             testID="location-value"
           />
         ) : (
           <Text style={typography.caption}>{locating ? 'Konum alınıyor…' : 'Konum henüz alınmadı.'}</Text>
         )}
         {draft.location?.mocked ? <Text style={styles.errorText}>Uyarı: Cihaz sahte konum sağlayıcısı kullanıyor.</Text> : null}
+        {hint ? (
+          <View style={[styles.notice, styles.info]} testID="location-hint">
+            <Text style={styles.noticeText}>{hint}</Text>
+          </View>
+        ) : null}
         {locationNotice ? (
           <View style={[styles.notice, styles.error]} testID="location-notice" accessibilityRole="alert">
             <Text style={styles.noticeText}>{locationNotice.text}</Text>
             {locationNotice.settings ? <Button label="Ayarları aç" variant="ghost" icon="settings-outline" onPress={() => void Linking.openSettings()} /> : null}
           </View>
+        ) : null}
+        {!locked && mapProvider ? (
+          <Button
+            testID="pick-on-map"
+            label={draft.location ? 'Konumu haritada düzelt' : 'Haritadan seç'}
+            icon="map-outline"
+            variant="secondary"
+            onPress={() => setPickerOpen(true)}
+          />
         ) : null}
         {!locked ? <Button testID="refresh-location" label={draft.location ? 'Konumu güncelle' : 'Konumu al'} icon="locate" variant="ghost" loading={locating} onPress={() => void locate()} /> : null}
         <ListRow icon="time-outline" title="Olay zamanı" subtitle={formatDateTime(incidentAtOf(draft))} testID="incident-time" />
@@ -214,8 +251,29 @@ export function DraftEditorScreen() {
           </View>
         </>
       ) : null}
+      <LocationPickerModal
+        visible={pickerOpen}
+        provider={mapProvider}
+        initial={draft.location ? { latitude: draft.location.latitude, longitude: draft.location.longitude } : null}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={(point) => {
+          setPickerOpen(false);
+          setLocationNotice(null);
+          void setLocation(draft.id, manualLocation(point, draft.location, permission));
+        }}
+      />
     </Screen>
   );
+}
+
+/** Plain-language note about how trustworthy the current location is (null when it is an ordinary fresh fix). */
+function locationHint(location: DraftLocation | null, canPick: boolean): string | null {
+  if (!location) return null;
+  if (location.source === 'manual') return 'Konumu haritadan siz seçtiniz. İnceleme sırasında bu bir beyan olarak gösterilir.';
+  if (location.permissionAccuracy === 'approximate')
+    return `Yaklaşık konum izni verdiniz; konum gerçek yerden uzak olabilir.${canPick ? ' Haritada işaretçiyi doğru noktaya getirin.' : ' Ayarlar’dan “Tam konum” iznini açabilirsiniz.'}`;
+  if (location.fixKind === 'last_known') return 'Konum, telefonun son bilinen konumundan alındı ve eski olabilir. “Konumu güncelle” ile yenileyebilirsiniz.';
+  return null;
 }
 
 const styles = StyleSheet.create({

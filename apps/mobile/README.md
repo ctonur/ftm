@@ -38,7 +38,7 @@ Phones/emulators and Keycloak URLs: [docs/security/authentication.md](../../docs
 | `/settings` (tab) | Settings | Notification & location-consent toggles (in-memory) |
 | `/login` (modal) | Login | Keycloak via system browser: e-mail/password, Google (`kc_idp_hint`), register (`prompt=create`) |
 | `/report/categories` | Report categories | Step 1: login required; enabled categories from `GET /api/v1/categories` (initially "Yanlış Park"); creates a local draft |
-| `/report/draft/[id]` | Draft editor | Evidence list (**in-app camera only**, no gallery import – ADR-013; up to the category's limit), optional description (≤ 2000), automatic GPS location (retry, settings link when denied), incident time from the capture time; **Taslağı kaydet** / **Vazgeç** |
+| `/report/draft/[id]` | Draft editor | Evidence list (**in-app camera only**, no gallery import – ADR-013; up to the category's limit), optional description (≤ 2000), automatic GPS location (retry, settings link when denied; permission / approximate / last-known hints; **map correction** via the local tile server, Phase 6), incident time from the capture time; **Taslağı kaydet** / **Vazgeç** |
 | `/report/draft/[id]/camera` | Camera | Photo (`quality: 1`, EXIF) or video (max length from category; muted if microphone denied); permission/settings UI |
 | `/report/draft/[id]/review` | Review & submit | Summary, validation issues, **Onayla ve gönder**, phase + upload progress, resumable after errors/restarts, EGM disclaimer |
 | `/report/submitted` | Submitted | Tracking number; states that receipt ≠ acceptance by EGM |
@@ -50,9 +50,10 @@ Phones/emulators and Keycloak URLs: [docs/security/authentication.md](../../docs
 | `draftStorage.ts` | Drafts in `Paths.document/report-drafts/<id>/` (`draft.json` + byte-identical media copies, SHA-256 via `File.digest`) |
 | `draftStore.ts` | Zustand store; every change persisted; drafts scoped to the logged-in user (`sub`); duplicate files ignored; on `hydrate()` legacy evidence that did not come from the camera (`source !== 'camera'`, written by older versions) is deleted from drafts that are not being submitted |
 | `media.ts` | MIME allow-list and extension helpers for camera captures. **No gallery/picker code path exists** (CAPTURE-INTEGRITY ADR-013, TG-0025); the device no longer reads EXIF time (server-side only, Phase 6 decision 2) |
-| `location.ts` | Foreground GPS (high accuracy, timeout → last known), Android `mocked` flag sent as an advisory `mockProvider`; the timeout timer is always cleared; **no reverse geocoding** (privacy) |
+| `location.ts` | Foreground GPS (high accuracy, timeout → last known, reported as `fixKind`), permission status + precise/approximate, Android `mocked` flag sent as an advisory `mockProvider`; manual map points (`manualLocation`); altitude / heading / speed are never read; the timeout timer is always cleared; **no reverse geocoding** (privacy) |
 | `time.ts` | Instants with the device's **UTC offset** (`isoWithOffset`, `localNowIso`, `instant`): capture offsets are kept, the incident time is the earliest capture *by instant* |
 | `stallWatchdog.ts` | Aborts a transfer that reports no progress for 90 s (the engine then retries or resumes) |
+| `locationPayload.ts`, `features/location/*`, `lib/clientTime.ts` | Phase 6: API location allow-list (`buildLocationInput`), permission mapping, local-only `MapProvider` + tile math, `X-Client-Time` fetch wrapper. Details: `docs/apps/mobile-user.md` (Konum ve zaman) |
 | `submission.ts` | Single-flight engine (automatic retry of transient failures after 1 s and 4 s – every retried call is idempotent; location sent with provenance): create (Idempotency-Key) → reconcile server draft with the local evidence list → per file: authorize → PUT to presigned URL(s) → complete → submit; progress and upload references persisted after each step; refused files are marked for replacement |
 | `submissionTransport.ts` | Real transport: `File.upload` with `BINARY_CONTENT` straight to the presigned storage URL (no Authorization header); multipart parts are copied into a temp file first |
 

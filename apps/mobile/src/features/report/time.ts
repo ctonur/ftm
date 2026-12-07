@@ -24,3 +24,23 @@ export function withDeviceOffset(iso: string): string {
 
 /** Epoch milliseconds of an ISO string (NaN when invalid) – used to order timestamps with different offsets. */
 export const instant = (iso: string): number => Date.parse(iso);
+
+const IANA_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
+
+/**
+ * The device's IANA time zone (e.g. `Europe/Istanbul`) for `deviceTimezone`, or `undefined` when the runtime cannot tell
+ * (then the field is omitted, never guessed). Read from `Intl` (no extra package). Supplementary information only: the
+ * UTC offset written into the timestamps stays the primary record (docs/location/gps-and-time.md §6.3).
+ *
+ * @param resolve Test seam; defaults to `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+ */
+export function deviceTimeZone(resolve: () => string | undefined = () => Intl.DateTimeFormat().resolvedOptions().timeZone): string | undefined {
+  try {
+    const tz = resolve();
+    if (!tz || tz.length > 64 || !IANA_PATTERN.test(tz)) return undefined; // e.g. "GMT+03:00" is not an IANA name
+    new Intl.DateTimeFormat('en-US', { timeZone: tz }); // throws RangeError for names the runtime does not know
+    return tz;
+  } catch {
+    return undefined;
+  }
+}

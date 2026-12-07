@@ -30,7 +30,7 @@ Giriş (Keycloak, PKCE) → KVKK rıza ekranı → Ana sayfa (raporlarım)
 | Konum | `expo-location` (doğruluk değeri de gönderilir) |
 | Yükleme | `expo-file-system` arka plan upload (imzalı PUT URL'e doğrudan) |
 | Hash | Native SHA-256 (büyük video için stream okumalı modül), çekim anında hesaplanır |
-| Harita | MapLibre (`@maplibre/maplibre-react-native`) + OpenStreetMap tabanlı tile (tescilli API bağımlılığı yok) |
+| Harita | `MapProvider` arayüzü. Şu an: paket gerektirmeyen raster XYZ görüntüleyici (`TileMap`) + **sadece yerel tile sunucusu** (TG-0033). Hedef: MapLibre (`@maplibre/maplibre-react-native`) adaptörü, paket kurulumu insan onayı bekliyor. Dış tile sunucusuna asla istek atılmaz |
 | Push | `expo-notifications` |
 | Güvenlik | Certificate pinning: `react-native-ssl-public-key-pinning` (prod, 2 pin). **freeRASP** (root, jailbreak, Frida, debugger, emülatör, yeniden paketleme) |
 | **Kanıt imzası** | Kendi native modülümüz `capture-signer` (Swift + Kotlin, Expo config plugin): App Attest / Play Integrity + Key Attestation, Secure Enclave / StrongBox anahtarı, `c2pa-swift` / `c2pa-android` ile C2PA manifesti. **İmza ve anahtar işlemleri JS'te değil, native kodda yapılır.** Ayrıntılar: [security/CAPTURE-INTEGRITY.md](../security/CAPTURE-INTEGRITY.md) |
@@ -59,11 +59,34 @@ Giriş (Keycloak, PKCE) → KVKK rıza ekranı → Ana sayfa (raporlarım)
 | Yakala | Kamera, süre sayacı. Galeri butonu yok (TG-0025: kod yolu kaldırıldı, `expo-image-picker` plugin'i `app.json`'dan çıkarıldı, fotoğraf kütüphanesi izni istenmez; eski sürümde galeriden eklenmiş taslak kanıtları ilk açılışta cihazdan silinir). Cihaz `untrusted` ise "Bu cihazdan kanıt gönderilemez" ekranı |
 | Rapor detayı | Kanıtlar (bulanık), harita, zaman çizelgesi |
 | AI sonucu ve onay | "Olası olay" dili kullanılır, güven çubuğu, 3 buton |
+| Taslak düzenleme: Konum ve zaman | Otomatik konum, izin/hassasiyet uyarıları, haritadan seç / düzelt (aşağıda), olay zamanı |
 | Bildirimler, Ayarlar | Bildirim tercihleri, hesap silme |
+
+### Konum ve zaman (Faz 6, TG-0030 + TG-0034)
+
+Sözleşme: [gps-and-time §6](../location/gps-and-time.md#6-alan-sözlüğü-faz-6-tg-0028). Kod: `apps/mobile/src/features/location/*`, `features/report/{location,locationPayload,time}.ts`, `components/{TileMap,LocationPickerModal}.tsx`, `lib/clientTime.ts`.
+
+| Durum | Uygulama davranışı | `POST /reports` içinde giden |
+|---|---|---|
+| Taze GPS | Konum otomatik alınır | `source=device_gps`, `permissionStatus=granted`, `permissionAccuracy`, `fixKind=fresh`, `accuracyM`, `capturedAt` |
+| Zaman aşımı, son bilinen konum | "Konum eski olabilir" notu | aynı, `fixKind=last_known` (TG-0034: `source` yine `device_gps`) |
+| Yaklaşık izin (iOS `reduced`, Android `coarse`) | "Yaklaşık konum" notu, haritada düzeltme önerilir | `permissionAccuracy=approximate` |
+| İzin reddedildi | Açıklama + (harita varsa) "Haritadan seç". Konum **boş kalır** | seçilirse `source=manual`, `permissionStatus=denied`, `permissionAccuracy=unknown`, `deviceFix` yok |
+| GPS yok (izin var) | "Konum alınamadı" + haritadan seç. **Koordinat uydurulmaz** | seçilirse `source=manual`, `deviceFix` yok |
+| Haritada düzeltme | İşaretçi harita merkezidir, sürükle / yaklaş / ince ayar düğmeleri. Seçim ancak yakınlaştırınca (zoom ≥ 15) yapılır | `source=manual`, `deviceFix={latitude,longitude}` (cihazın GPS noktası, varsa), `accuracyM` / `capturedAt` / `mockProvider` / `fixKind` yok |
+
+- **Rakım, yön, hız toplanmaz ve gönderilmez** (Karar 4). `buildLocationInput` açık izin listesiyle çalışır, cihazdaki taslakta fazladan alan olsa bile dışarı çıkmaz.
+- **`deviceFix` yalnızca istekte gider.** Sunucu mesafeyi (`deviceFixDistanceM`) hesaplar, noktayı saklamaz (Karar 5). Cihazda taslakla birlikte durur, gönderim bitince taslak silinir.
+- **Saat dilimi:** `deviceTimezone` (IANA) `Intl` ile okunur, bilinmiyorsa alan gönderilmez. Offset yine `incidentAt` içindedir ve birincil kayıttır.
+- **`X-Client-Time`:** `lib/clientTime.ts` `fetchImpl` sarmalayıcısı, sadece `POST /reports` için başlığı **her denemenin gönderim anında** üretir (çevrimdışı hazırlanan taslak haksız yere `clock_skew` almaz). Geçici çözüm, kalıcısı api-client'ta (TG-0039).
+- **Harita, kural 0:** `EXPO_PUBLIC_MAP_TILE_URL` yalnızca yerel/özel ağ adresi veya API ile aynı host olabilir (`features/location/mapProvider.ts`). `tile.openstreetmap.org` gibi bir adres verilirse harita kapanır (istek atılmaz), düzeltme butonu görünmez. Haritada veri lisansı atfı gösterilir (`EXPO_PUBLIC_MAP_ATTRIBUTION`).
+- **Dağıtım sırası:** API (TG-0029) önce, mobil sonra. API bilinmeyen alanları 400 ile reddeder.
 
 ## Ortam yapılandırması
 
 `app.config.ts` + `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_OIDC_ISSUER`, `EXPO_PUBLIC_OIDC_CLIENT_ID` (public client, secret yok).
+
+Harita (isteğe bağlı): `EXPO_PUBLIC_MAP_TILE_URL` (yerel XYZ raster şablonu, ör. `http://localhost:8090/tiles/{z}/{x}/{y}.png`), `EXPO_PUBLIC_MAP_ATTRIBUTION`. Boşsa harita yok.
 
 - **Lokal:** API adresi bilgisayarın LAN IP'si olur (`http://192.168.x.x`). Android emülatörde `10.0.2.2`, iOS simülatörde `localhost` kullanılır.
 - **Prod:** Pinning aktif, HTTP yasak.

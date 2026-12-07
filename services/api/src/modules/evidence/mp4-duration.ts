@@ -53,6 +53,11 @@ export interface Mp4Info {
   height: number | null;
   /** Average frames per second of the video track (3 decimals); null when it cannot be derived. */
   fps: number | null;
+  /**
+   * `mvhd.creation_time` as the raw QuickTime value (seconds since 1904-01-01 UTC); null when it is 0 ("not set") or unreadable.
+   * Convert with `mp4FileTime()` (file-time.ts). It is a header claim of the file, not proof.
+   */
+  creationTimeQuickTimeSeconds: number | null;
 }
 
 /** Returns the duration in milliseconds. */
@@ -103,6 +108,7 @@ function infoFromMoov(moov: Buffer): Mp4Info {
   const mvhd = firstChild(moov, root, 'mvhd');
   if (!mvhd) throw new MediaParseError('no mvhd box in moov');
   const durationMs = movieDurationMs(moov, mvhd);
+  const creationTimeQuickTimeSeconds = movieCreationTime(moov, mvhd);
 
   for (const trak of childBoxes(moov, root, 'trak')) {
     const mdia = firstChild(moov, trak, 'mdia');
@@ -110,9 +116,9 @@ function infoFromMoov(moov: Buffer): Mp4Info {
     if (!mdia || !hdlr || hdlr.start + 12 > hdlr.end || moov.toString('latin1', hdlr.start + 8, hdlr.start + 12) !== 'vide') continue;
     const tkhd = firstChild(moov, trak, 'tkhd');
     const size = tkhd ? trackSize(moov, tkhd) : { width: null, height: null };
-    return { durationMs, ...size, fps: trackFps(moov, mdia) };
+    return { durationMs, ...size, fps: trackFps(moov, mdia), creationTimeQuickTimeSeconds };
   }
-  return { durationMs, width: null, height: null, fps: null };
+  return { durationMs, width: null, height: null, fps: null, creationTimeQuickTimeSeconds };
 }
 
 function movieDurationMs(moov: Buffer, mvhd: Range): number {
@@ -133,6 +139,16 @@ function movieDurationMs(moov: Buffer, mvhd: Range): number {
   // 0xFFFFFFFF (v0) / all-ones (v1) = "unknown duration" → refuse rather than guess.
   if (duration === 0xffffffff || !Number.isFinite(duration)) throw new MediaParseError('unknown duration');
   return Math.round((duration / timescale) * 1000);
+}
+
+/** `mvhd.creation_time` (v0: uint32, v1: uint64 at payload offset 4). 0 = not set. Never throws: duration was already validated. */
+function movieCreationTime(moov: Buffer, mvhd: Range): number | null {
+  const p = mvhd.start;
+  const v1 = moov[p] === 1;
+  if (mvhd.end < p + (v1 ? 12 : 8)) return null;
+  const raw = v1 ? moov.readBigUInt64BE(p + 4) : BigInt(moov.readUInt32BE(p + 4));
+  if (raw === 0n || raw > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(raw);
 }
 
 /** tkhd: width/height are 16.16 fixed point; a 90°/270° rotation matrix swaps them (phones record landscape + rotation). */
@@ -178,6 +194,8 @@ export function buildMp4(opts: {
   moovAtEnd?: boolean;
   brand?: string;
   timescale?: number;
+  /** `mvhd.creation_time` to write (seconds since 1904-01-01 UTC); omitted/0 = "not set". */
+  creationTimeQuickTimeSeconds?: number;
   /** Adds a `vide` track with this size/frame rate; `rotation` is the track's display rotation in degrees. */
   video?: { width: number; height: number; fps: number; rotation?: 0 | 90 | 180 | 270 };
 }): Buffer {
@@ -192,6 +210,7 @@ export function buildMp4(opts: {
   const ftyp = box('ftyp', Buffer.from(brand, 'latin1'), Buffer.from([0, 0, 2, 0]), Buffer.from(`${brand}mp41`, 'latin1'));
   const timescale = opts.timescale ?? 1000;
   const mvhdBody = Buffer.alloc(100);
+  mvhdBody.writeUInt32BE(opts.creationTimeQuickTimeSeconds ?? 0, 4);
   mvhdBody.writeUInt32BE(timescale, 12);
   mvhdBody.writeUInt32BE(Math.round((opts.durationMs / 1000) * timescale), 16);
   const children = [box('mvhd', mvhdBody)];

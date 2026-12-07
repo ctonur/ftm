@@ -51,6 +51,22 @@
 | POST | `/reports/{id}/feedback` | sahibi | `{decision: confirm\|reject\|correct, correctedCategory?, comment?}` |
 | GET | `/health/live`, `/health/ready` | - | Health check (dışarı açık değil) |
 
+### Faz 6 (GPS ve zaman) alanları — `POST /reports` nasıl çalışır
+
+Bugünkü uygulama modüler monolittir (`services/api`, `ReportsController`/`ReportsService`). Sözleşme taslağı: `docs/api/drafts/phase-6-gps-time.overlay.json`, alan sözlüğü: `docs/location/gps-and-time.md` §6.
+
+1. `Idempotency-Key` (zorunlu UUID) ve isteğe bağlı `X-Client-Time` (cihaz saati, offset'li ISO-8601, gönderim anında üretilir) okunur. Bozuk veya offset'siz `X-Client-Time` → 400 `VALIDATION_FAILED` (`field: "X-Client-Time"`). Başlık yoksa `clockSkewSec` NULL kalır.
+2. Gövde doğrulanır: koordinatlar (`latitude` −90…90, `longitude` −180…180; aralık dışı, metin, NaN → 400 `VALIDATION_FAILED`), `permissionStatus`, `permissionAccuracy`, `fixKind`, `deviceFix`, `deviceTimezone` (IANA deseni + sunucunun `Intl` verisi).
+3. Alanlar arası kurallar (aksi 400): `source=device_gps` iken `permissionStatus` sadece `granted`. `permissionAccuracy` ancak `granted` iken `precise`/`approximate` olabilir. `fixKind` sadece `device_gps` ile. `deviceFix` sadece `manual` ile.
+4. Aynı `Idempotency-Key` varsa mevcut rapor döner (200). **`clockSkewSec`, `deviceTimezone` ve izin alanları bu durumda değişmez, karşılaştırmaya da girmez.**
+5. Yeni taslak: tek transaction'da konum + rapor + durum geçmişi + kanıt kayıtları + audit. `clockSkewSec = round((X-Client-Time − sunucu alım anı) / 1 sn)` (pozitif = cihaz saati ileride, ±10 yıla sabitlenir). Manuel konumda `deviceFix` ile manuel nokta arasındaki mesafe aynı SQL ifadesinde hesaplanıp `device_fix_distance_m`'ye yazılır, **cihaz noktasının kendisi hiçbir yere yazılmaz.**
+6. Yanıt 201 (veya tekrarda 200). Detayda `deviceTimezone`, `clockSkewSec`, `timeWarnings` (`clock_skew`, `timezone_offset_mismatch`; her zaman var, okuma anında türetilir, eşik `CLOCK_SKEW_WARNING_SEC`, varsayılan 300 sn) ve konumda `permissionStatus`, `permissionAccuracy`, `fixKind`, `deviceFixDistanceM` bulunur. Liste özetine hiçbiri eklenmez.
+Hatalar: 400, 401, 403, 409 (`IDEMPOTENCY_CONFLICT`). `PATCH /reports/{id}` `deviceTimezone` kabul etmez (400); `location` gönderilirse aynı kurallar işler ve `deviceFix` yoksa mesafe NULL olur.
+
+**Ortam değişkeni (isteğe bağlı):** `CLOCK_SKEW_WARNING_SEC` (varsayılan `300`, sadece `timeWarnings` hesabında; `CLOCK_SKEW_MS` = gelecek zamana 5 dk tolerans ile karıştırılmaz).
+
+**Yakınlık sorgusu (iç):** `LocationsRepository.findNear(lat, lng, radiusM, limit?)` — `ST_DWithin` + GiST `locations_point_idx`, sadece `{id, distanceM}` döner. Henüz bir endpoint'e bağlı değil.
+
 ## İç API (`/internal`, servis JWT'si)
 
 | Method | Path | Çağıran | Açıklama |

@@ -1,0 +1,2 @@
+- [Ownership limits in the API monolith](feedback_ownership_limits.md) — what backend-core can/cannot write; stage tests in prisma/qa-handoff, open tickets early
+- [Local test run recipe](reference_local_test_run.md) — integration/rollback/drift commands, DEV_PORTS must be reverted, .env denied

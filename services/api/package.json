@@ -1,6 +1,6 @@
 {
   "name": "@trafik-gozu/api",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Trafik Gözü core REST API (NestJS modular monolith)",
   "type": "module",

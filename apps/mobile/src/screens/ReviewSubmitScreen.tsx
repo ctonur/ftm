@@ -89,7 +89,11 @@ export function ReviewSubmitScreen() {
         <ListRow
           icon="location-outline"
           title="Konum"
-          subtitle={draft.location ? `${draft.location.latitude.toFixed(5)}, ${draft.location.longitude.toFixed(5)}` : 'Konum yok'}
+          subtitle={
+            draft.location
+              ? `${draft.location.latitude.toFixed(5)}, ${draft.location.longitude.toFixed(5)}${draft.location.source === 'manual' ? ' (haritadan seçildi)' : ''}`
+              : 'Konum yok'
+          }
           testID="review-location"
         />
         {draft.description ? <Text style={typography.body} testID="review-description">“{draft.description}”</Text> : null}

@@ -186,7 +186,20 @@ describe('MIME helpers', () => {
 describe('location', () => {
   it('captures coordinates and accuracy WITHOUT reverse geocoding (no coordinates sent to Google/Apple)', async () => {
     const res = await captureLocation();
-    expect(res).toEqual({ status: 'ok', location: { latitude: 41.0082, longitude: 28.9784, accuracyM: 6.5, capturedAt: '2026-11-30T08:00:00.000Z', mocked: false } });
+    expect(res).toEqual({
+      status: 'ok',
+      location: {
+        latitude: 41.0082,
+        longitude: 28.9784,
+        accuracyM: 6.5,
+        capturedAt: '2026-11-30T08:00:00.000Z',
+        mocked: false,
+        source: 'device_gps',
+        permissionStatus: 'granted',
+        permissionAccuracy: 'unknown', // the test double reports no platform detail
+        fixKind: 'fresh',
+      },
+    });
     // `mocked: false` is kept: Android says the fix is NOT from a mock provider. (iOS reports nothing → the field is absent = unknown.)
     expect(location.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: Location.Accuracy.High });
     expect(location.reverseGeocodeAsync).not.toHaveBeenCalled();
@@ -194,7 +207,7 @@ describe('location', () => {
 
   it('denied permission → denied (with canAskAgain)', async () => {
     location.requestForegroundPermissionsAsync.mockResolvedValueOnce({ granted: false, canAskAgain: false, status: 'denied' } as never);
-    expect(await captureLocation()).toEqual({ status: 'denied', canAskAgain: false });
+    expect(await captureLocation()).toEqual({ status: 'denied', canAskAgain: false, permission: { status: 'denied', accuracy: 'unknown' } });
   });
 
   it('flags mock-location providers', async () => {
@@ -205,6 +218,6 @@ describe('location', () => {
 
   it('no fix available → unavailable', async () => {
     location.getCurrentPositionAsync.mockRejectedValueOnce(new Error('Location services off'));
-    expect(await captureLocation()).toEqual({ status: 'unavailable' });
+    expect(await captureLocation()).toEqual({ status: 'unavailable', permission: { status: 'granted', accuracy: 'unknown' } });
   });
 });

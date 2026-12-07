@@ -49,7 +49,7 @@ Ek kütüphaneler: `c2pa-node` (manifest doğrulama), Apple App Attest doğrulay
 | POST | `/reports/{id}/evidence/{eid}/complete` | rapor sahibi | Dosyadan C2PA manifesti okunur ve tam doğrulanır: hash, imza = cihaz anahtarı, nonce, zaman penceresi. Ardından kopya kontrolü → `evidence.uploaded` veya `integrity.rejected` |
 | GET | `/reports/{id}/evidence` | rapor sahibi | Kanıt listesi + durum (`uploaded`, `processing`, `ready`, `rejected`) |
 | GET | `/evidence/{eid}/download-url` | sahibi / REVIEWER | Bulanık türev için kısa ömürlü GET URL (5 dk) |
-| GET | `/admin/evidence/{eid}/original?reason=...` | REVIEWER, ADMIN | Orijinal dosya. `reason` en az 10 karakter. `original_access_log` + `audit.recorded` yazılır |
+| POST | `/admin/evidence/{eid}/original` | REVIEWER, ADMIN | Orijinal dosya (hedef tasarım, **taslak: TG-0036/TG-0035**). Gövde `{reasonCode, reasonNote?}`: `reasonCode` sabit enum, `reasonNote` isteğe bağlı kısa metin (≤200). **Gerekçe query string'e ve URL'ye konmaz** (access log, proxy ve tarayıcı geçmişinde kalır). `original_access_log` + `audit.recorded` yazılır, audit'e kod yazılır. Eksik veya geçersiz kod → 400 `VALIDATION_FAILED` |
 | POST | `/admin/teaching/uploads` | ANNOTATOR, ADMIN | Öğretme medyası veya ses için imzalı URL (`teaching/` bucket'ı, rapora bağlı değil) |
 | POST | `/admin/teaching/uploads/{eid}/complete` | ANNOTATOR, ADMIN | Hash doğrulama → `evidence.uploaded` (`purpose: teaching`) |
 
@@ -60,6 +60,29 @@ Ek kütüphaneler: `c2pa-node` (manifest doğrulama), Apple App Attest doğrulay
 | Resim | image/jpeg, image/heic, image/png | 25 MB | - |
 | Video | video/mp4, video/quicktime | 200 MB | 60 sn |
 | Ses (admin) | audio/m4a, audio/mpeg | 20 MB | 5 dk |
+
+### Dosya metadata zamanı (TG-0031, ftm monoliti: `services/api/src/modules/evidence/file-time.ts`)
+
+Doğrulanmış orijinalin (SHA-256 eşleştikten sonra) **kendi iddia ettiği** çekim zamanı sunucuda okunur. Kaynak: `docs/location/gps-and-time.md` §6.4.
+
+| Biçim | Kaynak | Sonuç |
+|---|---|---|
+| JPEG | Exif IFD `DateTimeOriginal` (0x9003) + `OffsetTimeOriginal` (0x9011) + isteğe bağlı `SubSecTimeOriginal` (0x9291) | `exif_original`. UTC = yerel saat − offset, offset dakika olarak. Offset yoksa değer UTC kabul edilir ve offset **NULL** kalır |
+| MP4 / MOV | `moov/mvhd.creation_time` (1904 epoch'u, sürüm 0/1) | `quicktime_mvhd`, offset her zaman NULL. `0` = ayarlanmamış → `none` |
+| PNG / WebP / HEIC | okunmaz | `null` (incelenmedi) |
+
+- `DateTime` (0x0132, değiştirme zamanı) ve `DateTimeDigitized` **yedek olarak kullanılmaz**: `DateTimeOriginal` yoksa `none`.
+- Bozuk veya okunamayan metadata kanıtı **reddetmez**: sonuç `none`. Ham metadata log'a yazılmaz.
+- Değer sadece dosyanın iddiasıdır. Offset NULL iken ±14 saatlik belirsizlik vardır; karşılaştırma yapan kod bunu hesaba katmalı veya atlamalıdır.
+- API: `EvidenceVerifierService.verifyAndPromote()` sonucunda `fileTime: { capturedAt, utcOffsetMinutes, source } | null`. DB'ye yazım ve API alanları (`metadataCapturedAt`, `metadataCapturedUtcOffsetMinutes`, `metadataTimeSource`) `reports` modülündedir (TG-0029/TG-0037).
+
+### Log maskeleme (TG-0031, `services/api/src/modules/common/logging/redact.ts`)
+
+Ham koordinat log, trace ve hata raporuna yazılmaz (Faz 6 kural 7). İki katman:
+1. Yapısal alanlar: pino `redact` yolları `latitude`, `longitude`, `deviceFix` (en fazla 3 seviye derinlik).
+2. Metin içindeki koordinatlar: `err` serializer'ı (mesaj, stack, Prisma `meta`) ve `req.url` taranır. Örnek: `tg_point()` hatası `coordinates out of range: longitude % latitude %` → değerler `[REDACTED]`. WKT `POINT(x y)` → `POINT([REDACTED])`.
+
+Sınır: Sadece pino üzerinden yazılan log'lar kapsanır. `console.log` veya OTel span attribute'larına elle koordinat yazmak yine yasaktır. Kaynakta kapatma (DB fonksiyon mesajı): TG-0038.
 
 ## İç API
 
